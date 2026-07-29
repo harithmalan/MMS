@@ -1,0 +1,51 @@
+{
+  "annotations": {
+    "changelogDate": "20260625053012"
+  },
+  "applications": ["mycotechBackend"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "role",
+      "fieldType": "MemberRole",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "OWNER,MANAGER,OPERATOR,VIEWER"
+    },
+    {
+      "fieldName": "active",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "invitedAt",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "joinedAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "name": "FarmMember",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "farm",
+      "relationshipName": "farm",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "user",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required",
+      "relationshipWithBuiltInEntity": true
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

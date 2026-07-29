@@ -1,0 +1,80 @@
+{
+  "annotations": {
+    "changelogDate": "20260625055112"
+  },
+  "applications": ["mycotechBackend"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "scannedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "scanType",
+      "fieldType": "ScanType",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "BATCH_QR,INVENTORY_QR,PRODUCT_QR,IMAGE_INSPECTION"
+    },
+    {
+      "fieldName": "targetCode",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "160"
+    },
+    {
+      "fieldName": "resultStatus",
+      "fieldType": "ScanResultStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "SUCCESS,WARNING,FAILED"
+    },
+    {
+      "fieldName": "resultMessage",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "255"
+    },
+    {
+      "fieldName": "imageUrl",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "500"
+    }
+  ],
+  "name": "ScanEvent",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "farm",
+      "relationshipName": "farm",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "code",
+      "otherEntityName": "cultivationBatch",
+      "relationshipName": "batch",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "inventoryItem",
+      "relationshipName": "inventoryItem",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "createdBy",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipWithBuiltInEntity": true
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

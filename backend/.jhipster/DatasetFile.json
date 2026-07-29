@@ -1,0 +1,80 @@
+{
+  "annotations": {
+    "changelogDate": "20260625055012"
+  },
+  "applications": ["mycotechBackend"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "fileName",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "255"
+    },
+    {
+      "fieldName": "storagePath",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "500"
+    },
+    {
+      "fieldName": "contentType",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "datasetType",
+      "fieldType": "DatasetType",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "CULTIVATION,HARVEST,INVENTORY,SALES,DEMAND,IMAGE,OTHER"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "ImportStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "UPLOADED,VALIDATING,IMPORTED,FAILED"
+    },
+    {
+      "fieldName": "rowCount",
+      "fieldType": "Long",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "uploadedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "importedAt",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "errorSummary",
+      "fieldType": "TextBlob"
+    }
+  ],
+  "name": "DatasetFile",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "farm",
+      "relationshipName": "farm",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "uploadedBy",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipWithBuiltInEntity": true
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

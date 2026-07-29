@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../models/farm_state.dart';
 import '../screens/cultivation_screen.dart';
 import '../screens/daily_summary_screen.dart';
 import '../screens/dashboard_screen.dart';
@@ -10,6 +12,7 @@ import '../screens/notifications_screen.dart';
 import '../screens/scanner_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/tasks_screen.dart';
+import '../theme/app_colors.dart';
 import 'sidebar.dart';
 import 'top_header.dart';
 
@@ -23,6 +26,14 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   String currentScreen = 'dashboard';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<FarmState>().loadFromBackend();
+    });
+  }
 
   void _handleNavigate(String screen) {
     if (screen == currentScreen) {
@@ -90,6 +101,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width > 900;
+    final farmState = context.watch<FarmState>();
     final content = Padding(
       padding: EdgeInsets.fromLTRB(isWide ? 24 : 16, 18, isWide ? 24 : 16, 24),
       child: Column(
@@ -104,7 +116,11 @@ class _AppShellState extends State<AppShell> {
             onSettingsPressed: () => _handleNavigate('settings'),
           ),
           const SizedBox(height: 24),
-          Expanded(child: _buildActiveScreen()),
+          Expanded(
+            child: SingleChildScrollView(
+              child: _connectionGate(farmState) ?? _buildActiveScreen(),
+            ),
+          ),
         ],
       ),
     );
@@ -186,5 +202,60 @@ class _AppShellState extends State<AppShell> {
         ),
       ),
     );
+  }
+
+  Widget? _connectionGate(FarmState farmState) {
+    if (farmState.isLoading && !farmState.hasLoadedCoreData) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.accentPrimary),
+      );
+    }
+
+    if (farmState.errorMessage != null && !farmState.hasLoadedCoreData) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: AppColors.glass1,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.borderSoft),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Backend connection needed',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  farmState.errorMessage!,
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: farmState.loadFromBackend,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accentPrimary,
+                    foregroundColor: AppColors.bgDeep,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return null;
   }
 }

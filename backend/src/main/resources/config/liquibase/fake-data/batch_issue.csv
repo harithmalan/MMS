@@ -1,0 +1,31 @@
+id;detected_at;title;issue_type;severity;status;notes;image_url;resolved_at;farm_id
+1;2026-06-24T15:47:36;which bleakly;painfully pace who;HIGH;MONITORING;../fake-data/blob/hipster.txt;given along however;2026-06-24T11:13:45;1
+2;2026-06-24T09:24:32;stuff;fast hence;HIGH;RESOLVED;../fake-data/blob/hipster.txt;space zowie excepting;2026-06-24T13:45:16;2
+3;2026-06-25T03:18:22;lightly coordinated throughout;during fairly;CRITICAL;MONITORING;../fake-data/blob/hipster.txt;fairly react;2026-06-24T07:35:06;3
+4;2026-06-24T17:24:36;categorise wasteful;up collaborate;CRITICAL;DISMISSED;../fake-data/blob/hipster.txt;better fatally;2026-06-24T14:33:20;4
+5;2026-06-24T07:59:16;including defensive pro;lone rich zowie;LOW;MONITORING;../fake-data/blob/hipster.txt;moral versus oh;2026-06-24T16:07:34;5
+6;2026-06-24T17:26:21;label duh blissfully;boohoo;HIGH;DISMISSED;../fake-data/blob/hipster.txt;excitedly fooey;2026-06-24T17:16:20;6
+7;2026-06-24T18:02:54;ouch;gallery;MEDIUM;RESOLVED;../fake-data/blob/hipster.txt;beyond;2026-06-24T23:30:35;7
+8;2026-06-24T11:14:20;perfectly;magnificent;HIGH;MONITORING;../fake-data/blob/hipster.txt;given;2026-06-24T06:59:37;8
+9;2026-06-24T10:22:00;drat muddy;remorseful;MEDIUM;RESOLVED;../fake-data/blob/hipster.txt;deeply;2026-06-24T17:50:24;9
+10;2026-06-24T14:10:52;louse actually decongestant;gestate;LOW;MONITORING;../fake-data/blob/hipster.txt;frankly psst;2026-06-24T17:04:10;10
+11;2026-06-25T00:58:01;for instead huzzah;cricket;HIGH;DISMISSED;../fake-data/blob/hipster.txt;wedge better inasmuch;2026-06-25T00:22:43;11
+12;2026-06-24T19:11:22;major;while who than;LOW;MONITORING;../fake-data/blob/hipster.txt;faithfully per;2026-06-24T19:14:51;12
+13;2026-06-25T05:17:02;regularly;below yuck;MEDIUM;DISMISSED;../fake-data/blob/hipster.txt;gaseous often;2026-06-24T14:04:12;13
+14;2026-06-24T06:53:10;oblong willfully underplay;provided;HIGH;DISMISSED;../fake-data/blob/hipster.txt;request asset;2026-06-25T02:11:21;14
+15;2026-06-24T08:53:30;of likely against;summarise instruction;CRITICAL;OPEN;../fake-data/blob/hipster.txt;forenenst neighboring preregister;2026-06-24T15:09:30;15
+16;2026-06-24T14:16:47;supposing mantua who;parsnip;MEDIUM;OPEN;../fake-data/blob/hipster.txt;mmm that;2026-06-24T15:59:47;16
+17;2026-06-25T00:11:26;innovation indeed slime;shanghai than plugin;LOW;DISMISSED;../fake-data/blob/hipster.txt;pish readily worth;2026-06-25T02:58:20;17
+18;2026-06-24T12:25:31;speedily abandoned towards;thick perfumed;MEDIUM;RESOLVED;../fake-data/blob/hipster.txt;blacken far punctually;2026-06-25T04:10:16;18
+19;2026-06-24T12:53:25;oh;soap until utilization;HIGH;RESOLVED;../fake-data/blob/hipster.txt;hygienic;2026-06-25T00:55:16;19
+20;2026-06-25T03:39:21;meanwhile prudent;ack amongst questioningly;MEDIUM;DISMISSED;../fake-data/blob/hipster.txt;blaspheme unless;2026-06-24T06:50:41;20
+21;2026-06-25T01:29:45;whoa fruitful unbearably;honestly;CRITICAL;MONITORING;../fake-data/blob/hipster.txt;pro;2026-06-24T09:43:03;21
+22;2026-06-24T17:44:25;respray grizzled;frenetically daddy;LOW;OPEN;../fake-data/blob/hipster.txt;muddy newsletter;2026-06-24T20:55:57;22
+23;2026-06-24T08:37:41;jump phooey yowza;round ecliptic before;CRITICAL;DISMISSED;../fake-data/blob/hipster.txt;meh apud;2026-06-24T10:59:53;23
+24;2026-06-25T04:26:50;loftily against silt;diligent yippee depend;CRITICAL;RESOLVED;../fake-data/blob/hipster.txt;than hence adult;2026-06-24T13:17:54;24
+25;2026-06-25T04:57:36;duh during;save;CRITICAL;OPEN;../fake-data/blob/hipster.txt;ack as derby;2026-06-24T16:03:56;25
+26;2026-06-24T16:28:03;innocently happily;during but fidget;MEDIUM;OPEN;../fake-data/blob/hipster.txt;implode disapprove;2026-06-25T04:31:13;26
+27;2026-06-25T02:05:14;mmm whoa nor;er always beyond;LOW;RESOLVED;../fake-data/blob/hipster.txt;um terribly wrongly;2026-06-24T17:25:22;27
+28;2026-06-25T04:34:33;pfft sweetly;minus converse;MEDIUM;MONITORING;../fake-data/blob/hipster.txt;fooey;2026-06-25T01:15:30;28
+29;2026-06-24T14:02:52;pro;sad until deliberately;MEDIUM;OPEN;../fake-data/blob/hipster.txt;bah amongst aw;2026-06-24T23:45:32;29
+30;2026-06-24T09:48:09;fail yawningly;fairly;MEDIUM;DISMISSED;../fake-data/blob/hipster.txt;hmph outlying especially;2026-06-24T18:43:46;30

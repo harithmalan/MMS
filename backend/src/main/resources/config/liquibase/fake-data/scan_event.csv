@@ -1,0 +1,31 @@
+id;scanned_at;scan_type;target_code;result_status;result_message;image_url;farm_id
+1;2026-06-24T12:26:00;INVENTORY_QR;beneath whoever in;FAILED;amidst entwine;however unlike pfft;1
+2;2026-06-24T06:46:29;IMAGE_INSPECTION;opposite ultimately;FAILED;abaft above foolishly;whether;2
+3;2026-06-24T09:24:09;IMAGE_INSPECTION;corner readily whack;FAILED;outside;painfully queasily parody;3
+4;2026-06-24T11:00:16;INVENTORY_QR;an whose if;SUCCESS;fussy zowie coaxingly;as confirm;4
+5;2026-06-24T11:47:19;INVENTORY_QR;but;SUCCESS;large forenenst;newsletter enraged whose;5
+6;2026-06-25T03:39:36;IMAGE_INSPECTION;bravely;FAILED;aboard fake;abaft than uh-huh;6
+7;2026-06-24T10:13:28;PRODUCT_QR;needily regular;WARNING;after since;exhaust;7
+8;2026-06-25T04:23:20;INVENTORY_QR;analogy what;FAILED;and passionate whoever;oxidise bright;8
+9;2026-06-24T21:21:04;INVENTORY_QR;essay never;SUCCESS;ugh;made-up;9
+10;2026-06-25T05:20:47;IMAGE_INSPECTION;cafe toe;FAILED;unhappy yum rusty;blah;10
+11;2026-06-24T19:31:28;BATCH_QR;hmph crazy;WARNING;without huzzah innocently;mmm home edge;11
+12;2026-06-25T03:09:24;PRODUCT_QR;nor really readjust;SUCCESS;compromise aha;appreciate in-joke;12
+13;2026-06-24T12:14:12;INVENTORY_QR;er;WARNING;geez delight;whether;13
+14;2026-06-25T02:27:41;BATCH_QR;begonia seemingly;WARNING;whoever truthfully;mmm thick;14
+15;2026-06-24T19:13:33;INVENTORY_QR;tough from;FAILED;dutiful;junior um bleakly;15
+16;2026-06-24T14:01:48;BATCH_QR;palate;SUCCESS;although tough;glorious barring inculcate;16
+17;2026-06-24T18:16:46;INVENTORY_QR;around;SUCCESS;supposing dishonor cross;oxidize easy;17
+18;2026-06-24T07:37:02;PRODUCT_QR;extract;FAILED;hospitable geez;ha;18
+19;2026-06-24T17:13:06;INVENTORY_QR;until but;FAILED;phew;phew;19
+20;2026-06-24T06:21:16;IMAGE_INSPECTION;tuba;WARNING;though;reprove amid;20
+21;2026-06-24T13:22:21;IMAGE_INSPECTION;oh;SUCCESS;annually tomorrow what;hole whose hubris;21
+22;2026-06-24T22:15:31;INVENTORY_QR;pry huzzah reckon;SUCCESS;monumental thick reporter;faithfully midst yippee;22
+23;2026-06-24T10:47:27;INVENTORY_QR;as;WARNING;hence lawful mobility;indeed ha;23
+24;2026-06-24T07:31:53;IMAGE_INSPECTION;as hm;WARNING;affiliate gee legislature;sheepishly;24
+25;2026-06-24T19:06:25;BATCH_QR;but accessorise snow;FAILED;until;verify;25
+26;2026-06-24T09:40:33;BATCH_QR;after;FAILED;abaft;whoa sharply;26
+27;2026-06-24T09:38:41;BATCH_QR;dependable;WARNING;torn internalize;irresponsible molasses;27
+28;2026-06-25T01:53:44;IMAGE_INSPECTION;hm loosely;WARNING;pluck supposing swathe;whether imagineer;28
+29;2026-06-24T11:33:30;INVENTORY_QR;huzzah;WARNING;quaintly suspiciously disposer;via;29
+30;2026-06-24T09:54:29;INVENTORY_QR;ack;SUCCESS;um mushy;husky er;30

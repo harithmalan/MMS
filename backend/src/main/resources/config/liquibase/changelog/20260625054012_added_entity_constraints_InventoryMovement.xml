@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity InventoryMovement.
+    -->
+    <changeSet id="20260625054012-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="farm_id"
+                                 baseTableName="inventory_movement"
+                                 constraintName="fk_inventory_movement__farm_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="farm"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="item_id"
+                                 baseTableName="inventory_movement"
+                                 constraintName="fk_inventory_movement__item_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="inventory_item"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="batch_id"
+                                 baseTableName="inventory_movement"
+                                 constraintName="fk_inventory_movement__batch_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="cultivation_batch"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="created_by_id"
+                                 baseTableName="inventory_movement"
+                                 constraintName="fk_inventory_movement__created_by_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+    </changeSet>
+</databaseChangeLog>

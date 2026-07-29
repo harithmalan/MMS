@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity InventoryItem.
+    -->
+    <changeSet id="20260625053912-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="farm_id"
+                                 baseTableName="inventory_item"
+                                 constraintName="fk_inventory_item__farm_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="farm"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="supplier_id"
+                                 baseTableName="inventory_item"
+                                 constraintName="fk_inventory_item__supplier_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="supplier"
+                                 />
+    </changeSet>
+</databaseChangeLog>

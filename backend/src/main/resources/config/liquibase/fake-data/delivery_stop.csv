@@ -1,0 +1,31 @@
+id;stop_order;status;address;planned_arrival_at;delivered_at;proof_image_url;notes;trip_id
+1;2339;LOADING;../fake-data/blob/hipster.txt;2026-06-24T06:58:56;2026-06-24T14:55:04;motionless exhausted over;../fake-data/blob/hipster.txt;1
+2;9175;FAILED;../fake-data/blob/hipster.txt;2026-06-24T21:52:09;2026-06-25T05:21:33;meanwhile kiss;../fake-data/blob/hipster.txt;2
+3;30326;FAILED;../fake-data/blob/hipster.txt;2026-06-24T09:55:32;2026-06-25T02:46:33;brr;../fake-data/blob/hipster.txt;3
+4;27631;CANCELLED;../fake-data/blob/hipster.txt;2026-06-24T15:06:55;2026-06-24T07:31:16;astride;../fake-data/blob/hipster.txt;4
+5;13437;FAILED;../fake-data/blob/hipster.txt;2026-06-24T17:43:51;2026-06-25T04:03:25;yahoo;../fake-data/blob/hipster.txt;5
+6;20059;PLANNED;../fake-data/blob/hipster.txt;2026-06-24T15:36:13;2026-06-25T03:01:52;like signature misread;../fake-data/blob/hipster.txt;6
+7;14955;LOADING;../fake-data/blob/hipster.txt;2026-06-24T18:50:54;2026-06-24T22:16:07;painfully keenly until;../fake-data/blob/hipster.txt;7
+8;28752;IN_TRANSIT;../fake-data/blob/hipster.txt;2026-06-24T17:28:19;2026-06-24T09:55:06;behind mythology sans;../fake-data/blob/hipster.txt;8
+9;8489;IN_TRANSIT;../fake-data/blob/hipster.txt;2026-06-24T23:56:05;2026-06-24T10:02:23;pfft;../fake-data/blob/hipster.txt;9
+10;14440;CANCELLED;../fake-data/blob/hipster.txt;2026-06-24T12:33:28;2026-06-25T01:19:50;home sympathetically er;../fake-data/blob/hipster.txt;10
+11;21061;FAILED;../fake-data/blob/hipster.txt;2026-06-25T05:47:45;2026-06-24T08:05:04;intrigue;../fake-data/blob/hipster.txt;11
+12;6447;CANCELLED;../fake-data/blob/hipster.txt;2026-06-25T04:13:23;2026-06-25T05:20:47;submitter bashfully aside;../fake-data/blob/hipster.txt;12
+13;2328;CANCELLED;../fake-data/blob/hipster.txt;2026-06-24T07:14:33;2026-06-24T06:58:49;handsome legislature;../fake-data/blob/hipster.txt;13
+14;9620;LOADING;../fake-data/blob/hipster.txt;2026-06-24T06:13:30;2026-06-24T06:19:56;acidly insist steeple;../fake-data/blob/hipster.txt;14
+15;4824;CANCELLED;../fake-data/blob/hipster.txt;2026-06-24T17:09:48;2026-06-25T01:01:59;between nor;../fake-data/blob/hipster.txt;15
+16;27772;DELIVERED;../fake-data/blob/hipster.txt;2026-06-24T10:29:17;2026-06-24T15:22:46;punctuation;../fake-data/blob/hipster.txt;16
+17;15555;PLANNED;../fake-data/blob/hipster.txt;2026-06-24T15:29:37;2026-06-24T19:47:30;apud attend;../fake-data/blob/hipster.txt;17
+18;13057;DELIVERED;../fake-data/blob/hipster.txt;2026-06-24T17:40:05;2026-06-24T21:57:30;duh;../fake-data/blob/hipster.txt;18
+19;15901;FAILED;../fake-data/blob/hipster.txt;2026-06-25T03:25:16;2026-06-24T13:06:39;redevelop outrank;../fake-data/blob/hipster.txt;19
+20;28187;PLANNED;../fake-data/blob/hipster.txt;2026-06-25T04:55:34;2026-06-25T04:46:12;highlight team by;../fake-data/blob/hipster.txt;20
+21;26735;LOADING;../fake-data/blob/hipster.txt;2026-06-24T22:52:08;2026-06-25T02:56:25;if bashfully compassionate;../fake-data/blob/hipster.txt;21
+22;17625;LOADING;../fake-data/blob/hipster.txt;2026-06-25T01:45:54;2026-06-24T09:24:09;mmm premise;../fake-data/blob/hipster.txt;22
+23;27093;FAILED;../fake-data/blob/hipster.txt;2026-06-24T16:48:46;2026-06-25T00:04:14;splosh;../fake-data/blob/hipster.txt;23
+24;19823;LOADING;../fake-data/blob/hipster.txt;2026-06-24T18:46:55;2026-06-24T09:54:05;even;../fake-data/blob/hipster.txt;24
+25;19342;FAILED;../fake-data/blob/hipster.txt;2026-06-25T00:41:17;2026-06-25T04:02:53;since oof yuck;../fake-data/blob/hipster.txt;25
+26;22929;FAILED;../fake-data/blob/hipster.txt;2026-06-24T20:43:47;2026-06-24T07:42:38;by last trusty;../fake-data/blob/hipster.txt;26
+27;32544;FAILED;../fake-data/blob/hipster.txt;2026-06-24T07:36:22;2026-06-24T15:10:42;low wonderfully grouchy;../fake-data/blob/hipster.txt;27
+28;5429;LOADING;../fake-data/blob/hipster.txt;2026-06-24T12:09:37;2026-06-24T10:01:37;readily foolishly tinted;../fake-data/blob/hipster.txt;28
+29;30555;FAILED;../fake-data/blob/hipster.txt;2026-06-24T13:44:26;2026-06-24T09:50:22;exactly;../fake-data/blob/hipster.txt;29
+30;2658;FAILED;../fake-data/blob/hipster.txt;2026-06-24T12:08:27;2026-06-25T02:12:37;married per;../fake-data/blob/hipster.txt;30

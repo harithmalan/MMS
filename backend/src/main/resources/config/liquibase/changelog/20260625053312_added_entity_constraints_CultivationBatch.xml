@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity CultivationBatch.
+    -->
+    <changeSet id="20260625053312-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="farm_id"
+                                 baseTableName="cultivation_batch"
+                                 constraintName="fk_cultivation_batch__farm_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="farm"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="room_id"
+                                 baseTableName="cultivation_batch"
+                                 constraintName="fk_cultivation_batch__room_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="growing_room"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="strain_id"
+                                 baseTableName="cultivation_batch"
+                                 constraintName="fk_cultivation_batch__strain_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="mushroom_strain"
+                                 />
+    </changeSet>
+</databaseChangeLog>

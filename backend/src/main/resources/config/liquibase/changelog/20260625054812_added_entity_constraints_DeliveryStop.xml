@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity DeliveryStop.
+    -->
+    <changeSet id="20260625054812-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="trip_id"
+                                 baseTableName="delivery_stop"
+                                 constraintName="fk_delivery_stop__trip_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="distribution_trip"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="sales_order_id"
+                                 baseTableName="delivery_stop"
+                                 constraintName="fk_delivery_stop__sales_order_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="sales_order"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="customer_id"
+                                 baseTableName="delivery_stop"
+                                 constraintName="fk_delivery_stop__customer_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="customer"
+                                 />
+    </changeSet>
+</databaseChangeLog>

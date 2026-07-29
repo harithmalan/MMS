@@ -1,12 +1,21 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+
+import '../services/backend_api.dart';
 
 enum CultivationCycleStatus { planning, active, harvesting, completed }
 
 class DistrictDemand {
-  const DistrictDemand({required this.name, required this.dailyDemandKg});
+  const DistrictDemand({
+    required this.name,
+    required this.dailyDemandKg,
+    this.backendId,
+  });
 
   final String name;
   final double dailyDemandKg;
+  final int? backendId;
 }
 
 class MushroomSpecies {
@@ -14,11 +23,13 @@ class MushroomSpecies {
     required this.name,
     required this.growthDays,
     required this.notes,
+    this.backendId,
   });
 
   final String name;
   final int growthDays;
   final String notes;
+  final int? backendId;
 }
 
 class CultivationCycle {
@@ -32,6 +43,7 @@ class CultivationCycle {
     required this.bagCount,
     required this.status,
     required this.notes,
+    this.backendId,
   });
 
   final String id;
@@ -43,6 +55,7 @@ class CultivationCycle {
   final int bagCount;
   final CultivationCycleStatus status;
   final String notes;
+  final int? backendId;
 }
 
 class Shop {
@@ -53,6 +66,7 @@ class Shop {
     required this.contact,
     required this.address,
     required this.notes,
+    this.backendId,
   });
 
   final String id;
@@ -61,6 +75,7 @@ class Shop {
   final String contact;
   final String address;
   final String notes;
+  final int? backendId;
 }
 
 class DeliveryRoute {
@@ -72,6 +87,7 @@ class DeliveryRoute {
     required this.distanceKm,
     required this.deliveryKg,
     required this.status,
+    this.backendId,
   });
 
   final String id;
@@ -81,6 +97,7 @@ class DeliveryRoute {
   final double distanceKm;
   final double deliveryKg;
   final String status;
+  final int? backendId;
 }
 
 class DailySummary {
@@ -92,6 +109,7 @@ class DailySummary {
     required this.wasteKg,
     required this.completedTasks,
     required this.notes,
+    this.backendId,
   });
 
   final String id;
@@ -101,6 +119,7 @@ class DailySummary {
   final double wasteKg;
   final int completedTasks;
   final String notes;
+  final int? backendId;
 }
 
 class AppNotification {
@@ -110,6 +129,7 @@ class AppNotification {
     required this.message,
     required this.createdAt,
     this.isRead = false,
+    this.backendId,
   });
 
   final String id;
@@ -117,6 +137,7 @@ class AppNotification {
   final String message;
   final DateTime createdAt;
   final bool isRead;
+  final int? backendId;
 
   AppNotification copyWith({bool? isRead}) {
     return AppNotification(
@@ -125,8 +146,51 @@ class AppNotification {
       message: message,
       createdAt: createdAt,
       isRead: isRead ?? this.isRead,
+      backendId: backendId,
     );
   }
+}
+
+class InventoryStockItem {
+  const InventoryStockItem({
+    required this.id,
+    required this.name,
+    required this.quantity,
+    required this.unit,
+    required this.category,
+    required this.reorderLevel,
+    required this.active,
+    this.backendId,
+  });
+
+  final String id;
+  final String name;
+  final double quantity;
+  final String unit;
+  final String category;
+  final double reorderLevel;
+  final bool active;
+  final int? backendId;
+}
+
+class FarmTaskItem {
+  const FarmTaskItem({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.priority,
+    required this.status,
+    required this.dueAt,
+    this.backendId,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final String priority;
+  final String status;
+  final DateTime? dueAt;
+  final int? backendId;
 }
 
 class AppSettings {
@@ -167,159 +231,27 @@ class AppSettings {
 }
 
 class FarmState extends ChangeNotifier {
-  final List<DistrictDemand> _districts = [
-    const DistrictDemand(name: 'Neluwa', dailyDemandKg: 95),
-    const DistrictDemand(name: 'Pelawatta', dailyDemandKg: 77),
-    const DistrictDemand(name: 'Thawalama', dailyDemandKg: 60),
-    const DistrictDemand(name: 'Baddegama', dailyDemandKg: 48),
-    const DistrictDemand(name: 'Elpitiya', dailyDemandKg: 32),
-    const DistrictDemand(name: 'Hikkaduwa', dailyDemandKg: 21),
-  ];
+  FarmState({BackendApi? api}) : _api = api ?? BackendApi();
 
-  final List<MushroomSpecies> _species = [
-    const MushroomSpecies(
-      name: 'Oyster',
-      growthDays: 28,
-      notes: 'Fast cycle and strong market demand.',
-    ),
-    const MushroomSpecies(
-      name: 'Shiitake',
-      growthDays: 45,
-      notes: 'Premium variety for steady buyers.',
-    ),
-    const MushroomSpecies(
-      name: 'Button',
-      growthDays: 35,
-      notes: 'Reliable everyday production.',
-    ),
-    const MushroomSpecies(
-      name: 'Enoki',
-      growthDays: 30,
-      notes: 'Best for cooler grow rooms.',
-    ),
-  ];
+  final BackendApi _api;
 
-  final List<CultivationCycle> _cycles = [
-    CultivationCycle(
-      id: 'cycle-1',
-      name: 'Bay A3 Oyster Batch',
-      species: 'Oyster',
-      district: 'Neluwa',
-      startDate: DateTime(2026, 6, 1),
-      expectedHarvestDate: DateTime(2026, 6, 29),
-      bagCount: 320,
-      status: CultivationCycleStatus.active,
-      notes: 'Maintain humidity above 82%.',
-    ),
-    CultivationCycle(
-      id: 'cycle-2',
-      name: 'Log Row C Shiitake',
-      species: 'Shiitake',
-      district: 'Pelawatta',
-      startDate: DateTime(2026, 5, 18),
-      expectedHarvestDate: DateTime(2026, 7, 2),
-      bagCount: 140,
-      status: CultivationCycleStatus.harvesting,
-      notes: 'Harvest every morning this week.',
-    ),
-  ];
+  final List<DistrictDemand> _districts = [];
+  final List<MushroomSpecies> _species = [];
+  final List<CultivationCycle> _cycles = [];
+  final List<Shop> _shops = [];
+  final List<DeliveryRoute> _deliveryRoutes = [];
+  final List<DailySummary> _dailySummaries = [];
+  final List<AppNotification> _notifications = [];
+  final List<InventoryStockItem> _inventoryItems = [];
+  final List<FarmTaskItem> _tasks = [];
 
-  final List<Shop> _shops = [
-    const Shop(
-      id: 'shop-1',
-      name: 'Neluwa Market',
-      district: 'Neluwa',
-      contact: '077 123 4567',
-      address: 'Main market road, Neluwa',
-      notes: 'Prefers morning oyster deliveries.',
-    ),
-    const Shop(
-      id: 'shop-2',
-      name: 'Pelawatta Hub',
-      district: 'Pelawatta',
-      contact: '077 765 4321',
-      address: 'Pelawatta junction',
-      notes: 'Bulk buyer for mixed varieties.',
-    ),
-    const Shop(
-      id: 'shop-3',
-      name: 'Thawalama Fresh',
-      district: 'Thawalama',
-      contact: '071 222 3344',
-      address: 'Thawalama town',
-      notes: 'Needs chilled crates.',
-    ),
-  ];
-
-  final List<DeliveryRoute> _deliveryRoutes = [
-    const DeliveryRoute(
-      id: 'route-1',
-      shopName: 'Neluwa Market',
-      district: 'Neluwa',
-      description: 'Direct route',
-      distanceKm: 8.2,
-      deliveryKg: 85,
-      status: 'Morning delivery',
-    ),
-    const DeliveryRoute(
-      id: 'route-2',
-      shopName: 'Pelawatta Hub',
-      district: 'Pelawatta',
-      description: 'Via Baddegama',
-      distanceKm: 14.5,
-      deliveryKg: 50,
-      status: 'Packed',
-    ),
-    const DeliveryRoute(
-      id: 'route-3',
-      shopName: 'Thawalama Fresh',
-      district: 'Thawalama',
-      description: 'Morning delivery',
-      distanceKm: 11.8,
-      deliveryKg: 36,
-      status: 'Scheduled',
-    ),
-  ];
-
-  final List<DailySummary> _dailySummaries = [
-    DailySummary(
-      id: 'summary-1',
-      date: DateTime(2026, 6, 24),
-      harvestKg: 248,
-      soldKg: 220,
-      wasteKg: 6,
-      completedTasks: 7,
-      notes: 'Oyster output was strong; substrate stock needs reorder.',
-    ),
-    DailySummary(
-      id: 'summary-2',
-      date: DateTime(2026, 6, 23),
-      harvestKg: 228,
-      soldKg: 205,
-      wasteKg: 8,
-      completedTasks: 6,
-      notes: 'Demand rose in Neluwa and Pelawatta.',
-    ),
-  ];
-
-  final List<AppNotification> _notifications = [
-    AppNotification(
-      id: 'note-1',
-      title: 'Ventilation check overdue',
-      message: 'Bay A3 needs ventilation and humidity inspection.',
-      createdAt: DateTime(2026, 6, 24, 8, 30),
-    ),
-    AppNotification(
-      id: 'note-2',
-      title: 'Substrate stock low',
-      message: 'Sawdust stock is below the configured alert level.',
-      createdAt: DateTime(2026, 6, 24, 7, 15),
-    ),
-  ];
+  Map<String, dynamic>? _farm;
+  bool _isLoading = false;
+  String? _errorMessage;
 
   AppSettings _settings = const AppSettings(
     farmName: 'MycoTech Farm',
-    managerName: 'Harith Malan',
+    managerName: 'Farm Manager',
     defaultDistrict: 'Galle',
     dailySummaryEnabled: true,
     lowStockAlertsEnabled: true,
@@ -333,14 +265,52 @@ class FarmState extends ChangeNotifier {
   List<DeliveryRoute> get deliveryRoutes => List.unmodifiable(_deliveryRoutes);
   List<DailySummary> get dailySummaries => List.unmodifiable(_dailySummaries);
   List<AppNotification> get notifications => List.unmodifiable(_notifications);
+  List<InventoryStockItem> get inventoryItems =>
+      List.unmodifiable(_inventoryItems);
+  List<FarmTaskItem> get tasks => List.unmodifiable(_tasks);
   AppSettings get settings => _settings;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  bool get hasLoadedCoreData => _districts.isNotEmpty && _species.isNotEmpty;
 
   int get unreadNotificationCount =>
       _notifications.where((notification) => !notification.isRead).length;
 
-  void addDistrict(String name, double dailyDemandKg) {
+  Future<void> loadFromBackend() async {
+    if (_isLoading) {
+      return;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      _farm = await _api.activeFarm();
+      await _loadCollections();
+      await _bootstrapStarterDataIfNeeded();
+      await _loadCollections();
+      _settings = _settings.copyWith(
+        farmName: _string(_farm, 'name', fallback: _settings.farmName),
+        defaultDistrict: _string(
+          _farm,
+          'location',
+          fallback: _settings.defaultDistrict,
+        ),
+      );
+    } catch (error) {
+      _errorMessage = error.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> refresh() => loadFromBackend();
+
+  Future<void> addDistrict(String name, double dailyDemandKg) async {
     final trimmedName = name.trim();
-    if (trimmedName.isEmpty) {
+    if (trimmedName.isEmpty || dailyDemandKg <= 0) {
       return;
     }
 
@@ -352,23 +322,40 @@ class FarmState extends ChangeNotifier {
       message: '$trimmedName is now available for demand and cycles.',
     );
     notifyListeners();
+
+    await _write(() async {
+      await _api.post('/api/demand-records', {
+        'demandDate': _date(DateTime.now()),
+        'source': 'MANUAL',
+        'expectedQuantityKg': dailyDemandKg,
+        'actualQuantityKg': 0,
+        'marketPrice': 0,
+        'notes': trimmedName,
+        'farm': _farmRef(),
+      });
+    });
   }
 
-  void deleteDistrict(String name) {
+  Future<void> deleteDistrict(String name) async {
     if (_districts.length <= 1) {
       return;
     }
 
-    _districts.removeWhere((district) => district.name == name);
+    final district = _districts.firstWhere((item) => item.name == name);
+    _districts.removeWhere((item) => item.name == name);
     _cycles.removeWhere((cycle) => cycle.district == name);
     _addNotification(
       title: 'District removed',
       message: '$name and related cultivation cycles were removed.',
     );
     notifyListeners();
+
+    if (district.backendId != null) {
+      await _write(() => _api.delete('/api/demand-records/${district.backendId}'));
+    }
   }
 
-  void addSpecies(String name, int growthDays, String notes) {
+  Future<void> addSpecies(String name, int growthDays, String notes) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
       return;
@@ -386,23 +373,39 @@ class FarmState extends ChangeNotifier {
       message: '$trimmedName can now be used in cultivation cycles.',
     );
     notifyListeners();
+
+    await _write(() async {
+      await _api.post('/api/mushroom-strains', {
+        'name': trimmedName,
+        'species': trimmedName,
+        'expectedIncubationDays': growthDays,
+        'expectedFruitingDays': 0,
+        'notes': notes.trim().isEmpty ? 'No notes added.' : notes.trim(),
+        'farm': _farmRef(),
+      });
+    });
   }
 
-  void deleteSpecies(String name) {
+  Future<void> deleteSpecies(String name) async {
     if (_species.length <= 1) {
       return;
     }
 
-    _species.removeWhere((item) => item.name == name);
+    final item = _species.firstWhere((species) => species.name == name);
+    _species.removeWhere((species) => species.name == name);
     _cycles.removeWhere((cycle) => cycle.species == name);
     _addNotification(
       title: 'Species removed',
       message: '$name and related cultivation cycles were removed.',
     );
     notifyListeners();
+
+    if (item.backendId != null) {
+      await _write(() => _api.delete('/api/mushroom-strains/${item.backendId}'));
+    }
   }
 
-  void addCultivationCycle({
+  Future<void> addCultivationCycle({
     required String name,
     required String species,
     required String district,
@@ -410,7 +413,7 @@ class FarmState extends ChangeNotifier {
     required DateTime expectedHarvestDate,
     required int bagCount,
     required String notes,
-  }) {
+  }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
       return;
@@ -435,15 +438,33 @@ class FarmState extends ChangeNotifier {
       message: '$trimmedName was added for $species in $district.',
     );
     notifyListeners();
+
+    final matchingStrains = _species.where((item) => item.name == species);
+    final strain = matchingStrains.isEmpty ? null : matchingStrains.first;
+    await _write(() async {
+      await _api.post('/api/cultivation-batches', {
+        'code': 'BATCH-${DateTime.now().microsecondsSinceEpoch}',
+        'batchNumber': trimmedName,
+        'stage': 'INCUBATION',
+        'status': 'ACTIVE',
+        'startDate': _date(startDate),
+        'expectedHarvestDate': _date(expectedHarvestDate),
+        'substrateWeightKg': bagCount,
+        'notes': notes.trim().isEmpty ? 'No notes added.' : notes.trim(),
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+        'farm': _farmRef(),
+        if (strain?.backendId != null) 'strain': {'id': strain!.backendId},
+      });
+    });
   }
 
-  void addShop({
+  Future<void> addShop({
     required String name,
     required String district,
     required String contact,
     required String address,
     required String notes,
-  }) {
+  }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
       return;
@@ -465,9 +486,20 @@ class FarmState extends ChangeNotifier {
       message: '$trimmedName is now available for delivery routes.',
     );
     notifyListeners();
+
+    await _write(() async {
+      await _api.post('/api/customers', {
+        'name': trimmedName,
+        'contactName': district,
+        'phone': contact,
+        'address': _encodeNotes(address: address, notes: notes),
+        'active': true,
+        'farm': _farmRef(),
+      });
+    });
   }
 
-  void deleteShop(String id) {
+  Future<void> deleteShop(String id) async {
     final index = _shops.indexWhere((item) => item.id == id);
     if (index == -1) {
       return;
@@ -481,41 +513,41 @@ class FarmState extends ChangeNotifier {
       message: '${shop.name} and related routes were removed.',
     );
     notifyListeners();
+
+    if (shop.backendId != null) {
+      await _write(() => _api.delete('/api/customers/${shop.backendId}'));
+    }
   }
 
-  void addDeliveryRoute({
+  Future<void> addDeliveryRoute({
     required String shopName,
     required String district,
     required String description,
     required double distanceKm,
     required double deliveryKg,
     required String status,
-  }) {
-    _deliveryRoutes.insert(
-      0,
-      DeliveryRoute(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        shopName: shopName,
-        district: district,
-        description: description.trim().isEmpty
-            ? 'Direct route'
-            : description.trim(),
-        distanceKm: distanceKm,
-        deliveryKg: deliveryKg,
-        status: status.trim().isEmpty ? 'Scheduled' : status.trim(),
-      ),
+  }) async {
+    final route = DeliveryRoute(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      shopName: shopName,
+      district: district,
+      description: description.trim().isEmpty ? 'Direct route' : description.trim(),
+      distanceKm: distanceKm,
+      deliveryKg: deliveryKg,
+      status: status.trim().isEmpty ? 'Scheduled' : status.trim(),
     );
+    _deliveryRoutes.insert(0, route);
     _addNotification(
       title: 'Delivery route added',
       message: '$shopName was added to today\'s delivery routes.',
     );
     notifyListeners();
+
+    await _write(() => _api.post('/api/distribution-trips', _routeBody(route)));
   }
 
-  void updateDeliveryRoute(DeliveryRoute route) {
-    final routeIndex = _deliveryRoutes.indexWhere(
-      (item) => item.id == route.id,
-    );
+  Future<void> updateDeliveryRoute(DeliveryRoute route) async {
+    final routeIndex = _deliveryRoutes.indexWhere((item) => item.id == route.id);
     if (routeIndex == -1) {
       return;
     }
@@ -526,9 +558,18 @@ class FarmState extends ChangeNotifier {
       message: '${route.shopName} route details were changed.',
     );
     notifyListeners();
+
+    if (route.backendId != null) {
+      await _write(
+        () => _api.put(
+          '/api/distribution-trips/${route.backendId}',
+          _routeBody(route)..['id'] = route.backendId,
+        ),
+      );
+    }
   }
 
-  void deleteDeliveryRoute(String id) {
+  Future<void> deleteDeliveryRoute(String id) async {
     final routeIndex = _deliveryRoutes.indexWhere((item) => item.id == id);
     if (routeIndex == -1) {
       return;
@@ -541,16 +582,20 @@ class FarmState extends ChangeNotifier {
       message: '${route.shopName} was removed from today\'s routes.',
     );
     notifyListeners();
+
+    if (route.backendId != null) {
+      await _write(() => _api.delete('/api/distribution-trips/${route.backendId}'));
+    }
   }
 
-  void addDailySummary({
+  Future<void> addDailySummary({
     required DateTime date,
     required double harvestKg,
     required double soldKg,
     required double wasteKg,
     required int completedTasks,
     required String notes,
-  }) {
+  }) async {
     _dailySummaries.insert(
       0,
       DailySummary(
@@ -569,6 +614,60 @@ class FarmState extends ChangeNotifier {
           'Production data for ${date.day}/${date.month}/${date.year} was saved.',
     );
     notifyListeners();
+
+    await _write(() async {
+      await _api.post('/api/daily-summaries', {
+        'summaryDate': _date(date),
+        'totalHarvestKg': harvestKg,
+        'totalSalesAmount': soldKg,
+        'activeBatchCount': _cycles
+            .where((cycle) => cycle.status == CultivationCycleStatus.active)
+            .length,
+        'openIssueCount': 0,
+        'completedTaskCount': completedTasks,
+        'lowStockItemCount': wasteKg.round(),
+        'notes': notes.trim().isEmpty ? 'No notes added.' : notes.trim(),
+        'farm': _farmRef(),
+      });
+    });
+  }
+
+  Future<void> addInventoryItem({
+    required String name,
+    required double quantity,
+    required String unit,
+    required String category,
+  }) async {
+    if (name.trim().isEmpty || quantity < 0 || unit.trim().isEmpty) {
+      return;
+    }
+
+    _inventoryItems.insert(
+      0,
+      InventoryStockItem(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        name: name.trim(),
+        quantity: quantity,
+        unit: unit.trim(),
+        category: category.trim().isEmpty ? 'OTHER' : category.trim(),
+        reorderLevel: 10,
+        active: true,
+      ),
+    );
+    notifyListeners();
+
+    await _write(() async {
+      await _api.post('/api/inventory-items', {
+        'name': name.trim(),
+        'sku': 'INV-${DateTime.now().microsecondsSinceEpoch}',
+        'category': _inventoryCategory(category),
+        'unit': unit.trim(),
+        'quantityOnHand': quantity,
+        'reorderLevel': 10,
+        'active': true,
+        'farm': _farmRef(),
+      });
+    });
   }
 
   void updateSettings(AppSettings settings) {
@@ -580,7 +679,7 @@ class FarmState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void markNotificationRead(String id) {
+  Future<void> markNotificationRead(String id) async {
     final index = _notifications.indexWhere(
       (notification) => notification.id == id,
     );
@@ -588,15 +687,147 @@ class FarmState extends ChangeNotifier {
       return;
     }
 
-    _notifications[index] = _notifications[index].copyWith(isRead: true);
+    final notification = _notifications[index];
+    _notifications[index] = notification.copyWith(isRead: true);
     notifyListeners();
+
+    if (notification.backendId != null) {
+      await _write(() async {
+        await _api.put('/api/app-notifications/${notification.backendId}', {
+          'id': notification.backendId,
+          'notificationType': 'SYSTEM',
+          'status': 'READ',
+          'title': notification.title,
+          'message': notification.message,
+          'createdAt': notification.createdAt.toUtc().toIso8601String(),
+          'readAt': DateTime.now().toUtc().toIso8601String(),
+          'farm': _farmRef(),
+        });
+      });
+    }
   }
 
-  void markAllNotificationsRead() {
+  Future<void> markAllNotificationsRead() async {
     for (var index = 0; index < _notifications.length; index += 1) {
       _notifications[index] = _notifications[index].copyWith(isRead: true);
     }
     notifyListeners();
+  }
+
+  Future<void> _loadCollections() async {
+    final results = await Future.wait([
+      _api.getList('/api/demand-records?size=200&sort=id,asc'),
+      _api.getList('/api/mushroom-strains?size=200&sort=id,asc'),
+      _api.getList('/api/cultivation-batches?size=200&sort=id,desc'),
+      _api.getList('/api/customers?size=200&sort=id,asc'),
+      _api.getList('/api/distribution-trips?size=200&sort=id,desc'),
+      _api.getList('/api/daily-summaries?size=200&sort=summaryDate,desc'),
+      _api.getList('/api/app-notifications?size=200&sort=createdAt,desc'),
+      _api.getList('/api/inventory-items?size=200&sort=id,asc'),
+      _api.getList('/api/farm-tasks?size=200&sort=id,desc'),
+    ]);
+
+    _districts
+      ..clear()
+      ..addAll(results[0].map(_demandFromJson));
+    _species
+      ..clear()
+      ..addAll(results[1].map(_speciesFromJson));
+    _cycles
+      ..clear()
+      ..addAll(results[2].map(_cycleFromJson));
+    _shops
+      ..clear()
+      ..addAll(results[3].map(_shopFromJson));
+    _deliveryRoutes
+      ..clear()
+      ..addAll(results[4].map(_routeFromJson));
+    _dailySummaries
+      ..clear()
+      ..addAll(results[5].map(_summaryFromJson));
+    _notifications
+      ..clear()
+      ..addAll(results[6].map(_notificationFromJson));
+    _inventoryItems
+      ..clear()
+      ..addAll(results[7].map(_inventoryFromJson));
+    _tasks
+      ..clear()
+      ..addAll(results[8].map(_taskFromJson));
+  }
+
+  Future<void> _bootstrapStarterDataIfNeeded() async {
+    if (_districts.isNotEmpty &&
+        _species.isNotEmpty &&
+        _inventoryItems.isNotEmpty) {
+      return;
+    }
+
+    if (_districts.isEmpty) {
+      for (final entry in const [
+        ('Neluwa', 95.0),
+        ('Pelawatta', 77.0),
+        ('Thawalama', 60.0),
+      ]) {
+        await _api.post('/api/demand-records', {
+          'demandDate': _date(DateTime.now()),
+          'source': 'MANUAL',
+          'expectedQuantityKg': entry.$2,
+          'actualQuantityKg': 0,
+          'marketPrice': 0,
+          'notes': entry.$1,
+          'farm': _farmRef(),
+        });
+      }
+    }
+
+    if (_species.isEmpty) {
+      for (final entry in const [
+        ('Oyster', 28, 'Fast cycle and strong local demand.'),
+        ('Shiitake', 45, 'Premium variety for steady buyers.'),
+        ('Button', 35, 'Reliable everyday production.'),
+      ]) {
+        await _api.post('/api/mushroom-strains', {
+          'name': entry.$1,
+          'species': entry.$1,
+          'expectedIncubationDays': entry.$2,
+          'expectedFruitingDays': 0,
+          'notes': entry.$3,
+          'farm': _farmRef(),
+        });
+      }
+    }
+
+    if (_inventoryItems.isEmpty) {
+      for (final entry in const [
+        ('Oyster Mushroom Spawn', 42.0, 'kg', 'SPAWN', 8.0),
+        ('Substrate Sawdust', 12.0, 'kg', 'SUBSTRATE', 25.0),
+        ('Polypropylene Bags', 85.0, 'pcs', 'PACKAGING', 40.0),
+      ]) {
+        await _api.post('/api/inventory-items', {
+          'name': entry.$1,
+          'sku': 'INV-${entry.$1.toUpperCase().replaceAll(' ', '-')}',
+          'category': entry.$4,
+          'unit': entry.$3,
+          'quantityOnHand': entry.$2,
+          'reorderLevel': entry.$5,
+          'active': true,
+          'farm': _farmRef(),
+        });
+      }
+    }
+  }
+
+  Future<void> _write(Future<void> Function() action) async {
+    try {
+      _errorMessage = null;
+      await action();
+      await _loadCollections();
+    } catch (error) {
+      _errorMessage = error.toString();
+    } finally {
+      notifyListeners();
+    }
   }
 
   void _addNotification({required String title, required String message}) {
@@ -609,5 +840,267 @@ class FarmState extends ChangeNotifier {
         createdAt: DateTime.now(),
       ),
     );
+  }
+
+  Map<String, dynamic> _farmRef() {
+    final id = _farm?['id'];
+    if (id == null) {
+      throw const BackendApiException('No active farm is loaded.');
+    }
+    return {'id': id};
+  }
+
+  Map<String, dynamic> _routeBody(DeliveryRoute route) {
+    return {
+      'tripCode': route.backendId == null
+          ? 'ROUTE-${DateTime.now().microsecondsSinceEpoch}'
+          : route.id,
+      'routeName': route.shopName,
+      'driverName': route.district,
+      'vehicleNumber': 'Mobile',
+      'status': _deliveryStatus(route.status),
+      'scheduledAt': DateTime.now().toUtc().toIso8601String(),
+      'notes': jsonEncode({
+        'description': route.description,
+        'distanceKm': route.distanceKm,
+        'deliveryKg': route.deliveryKg,
+      }),
+      'farm': _farmRef(),
+    };
+  }
+
+  DistrictDemand _demandFromJson(Map<String, dynamic> json) {
+    return DistrictDemand(
+      backendId: _int(json['id']),
+      name: _string(json, 'notes', fallback: 'District ${json['id']}'),
+      dailyDemandKg: _double(json['expectedQuantityKg']),
+    );
+  }
+
+  MushroomSpecies _speciesFromJson(Map<String, dynamic> json) {
+    return MushroomSpecies(
+      backendId: _int(json['id']),
+      name: _string(json, 'name', fallback: 'Mushroom'),
+      growthDays: _int(json['expectedIncubationDays']) +
+          _int(json['expectedFruitingDays']),
+      notes: _string(json, 'notes', fallback: 'No notes added.'),
+    );
+  }
+
+  CultivationCycle _cycleFromJson(Map<String, dynamic> json) {
+    final strain = json['strain'] as Map<String, dynamic>?;
+    final farm = json['farm'] as Map<String, dynamic>?;
+    return CultivationCycle(
+      backendId: _int(json['id']),
+      id: '${json['id']}',
+      name: _string(json, 'batchNumber', fallback: _string(json, 'code')),
+      species: _string(strain, 'name', fallback: 'Unassigned'),
+      district: _string(farm, 'location', fallback: _settings.defaultDistrict),
+      startDate: _parseDate(_string(json, 'startDate')),
+      expectedHarvestDate: _parseDate(
+        _string(json, 'expectedHarvestDate', fallback: _string(json, 'startDate')),
+      ),
+      bagCount: _double(json['substrateWeightKg']).round(),
+      status: _cycleStatus(_string(json, 'status'), _string(json, 'stage')),
+      notes: _string(json, 'notes', fallback: 'No notes added.'),
+    );
+  }
+
+  Shop _shopFromJson(Map<String, dynamic> json) {
+    final addressParts = _decodeNotes(_string(json, 'address'));
+    return Shop(
+      backendId: _int(json['id']),
+      id: '${json['id']}',
+      name: _string(json, 'name', fallback: 'Customer'),
+      district: _string(json, 'contactName', fallback: _settings.defaultDistrict),
+      contact: _string(json, 'phone', fallback: 'No contact added'),
+      address: addressParts.$1,
+      notes: addressParts.$2,
+    );
+  }
+
+  DeliveryRoute _routeFromJson(Map<String, dynamic> json) {
+    final notes = _routeNotes(_string(json, 'notes'));
+    return DeliveryRoute(
+      backendId: _int(json['id']),
+      id: '${json['id']}',
+      shopName: _string(json, 'routeName', fallback: 'Route ${json['id']}'),
+      district: _string(json, 'driverName', fallback: _settings.defaultDistrict),
+      description: notes.$1,
+      distanceKm: notes.$2,
+      deliveryKg: notes.$3,
+      status: _deliveryStatusLabel(_string(json, 'status')),
+    );
+  }
+
+  DailySummary _summaryFromJson(Map<String, dynamic> json) {
+    return DailySummary(
+      backendId: _int(json['id']),
+      id: '${json['id']}',
+      date: _parseDate(_string(json, 'summaryDate')),
+      harvestKg: _double(json['totalHarvestKg']),
+      soldKg: _double(json['totalSalesAmount']),
+      wasteKg: _int(json['lowStockItemCount']).toDouble(),
+      completedTasks: _int(json['completedTaskCount']),
+      notes: _string(json, 'notes', fallback: 'No notes added.'),
+    );
+  }
+
+  AppNotification _notificationFromJson(Map<String, dynamic> json) {
+    return AppNotification(
+      backendId: _int(json['id']),
+      id: '${json['id']}',
+      title: _string(json, 'title', fallback: 'Notification'),
+      message: _string(json, 'message', fallback: ''),
+      createdAt: _parseDateTime(_string(json, 'createdAt')),
+      isRead: _string(json, 'status') != 'UNREAD',
+    );
+  }
+
+  InventoryStockItem _inventoryFromJson(Map<String, dynamic> json) {
+    return InventoryStockItem(
+      backendId: _int(json['id']),
+      id: '${json['id']}',
+      name: _string(json, 'name', fallback: 'Inventory item'),
+      quantity: _double(json['quantityOnHand']),
+      unit: _string(json, 'unit', fallback: 'unit'),
+      category: _string(json, 'category', fallback: 'OTHER'),
+      reorderLevel: _double(json['reorderLevel']),
+      active: json['active'] == true,
+    );
+  }
+
+  FarmTaskItem _taskFromJson(Map<String, dynamic> json) {
+    return FarmTaskItem(
+      backendId: _int(json['id']),
+      id: '${json['id']}',
+      title: _string(json, 'title', fallback: 'Task'),
+      description: _string(json, 'description', fallback: ''),
+      priority: _string(json, 'priority', fallback: 'MEDIUM'),
+      status: _string(json, 'status', fallback: 'TODO'),
+      dueAt: _string(json, 'dueAt').isEmpty
+          ? null
+          : _parseDateTime(_string(json, 'dueAt')),
+    );
+  }
+}
+
+String _date(DateTime date) => date.toIso8601String().substring(0, 10);
+
+String _string(Map<String, dynamic>? json, String key, {String fallback = ''}) {
+  final value = json?[key];
+  if (value == null) {
+    return fallback;
+  }
+  final text = value.toString();
+  return text.isEmpty ? fallback : text;
+}
+
+int _int(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is num) {
+    return value.toInt();
+  }
+  return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+double _double(Object? value) {
+  if (value is num) {
+    return value.toDouble();
+  }
+  return double.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+DateTime _parseDate(String value) {
+  return DateTime.tryParse(value) ?? DateTime.now();
+}
+
+DateTime _parseDateTime(String value) {
+  return DateTime.tryParse(value)?.toLocal() ?? DateTime.now();
+}
+
+CultivationCycleStatus _cycleStatus(String status, String stage) {
+  if (status == 'COMPLETED' || stage == 'COMPLETED') {
+    return CultivationCycleStatus.completed;
+  }
+  if (stage == 'HARVESTING') {
+    return CultivationCycleStatus.harvesting;
+  }
+  if (status == 'PLANNED') {
+    return CultivationCycleStatus.planning;
+  }
+  return CultivationCycleStatus.active;
+}
+
+String _inventoryCategory(String category) {
+  final normalized = category.toUpperCase().replaceAll(' ', '_');
+  const allowed = {
+    'SUBSTRATE',
+    'SPAWN',
+    'PACKAGING',
+    'CLEANING_SUPPLY',
+    'EQUIPMENT',
+    'FINISHED_PRODUCT',
+    'OTHER',
+  };
+  return allowed.contains(normalized) ? normalized : 'OTHER';
+}
+
+String _deliveryStatus(String status) {
+  final normalized = status.toUpperCase().replaceAll(' ', '_');
+  if (normalized.contains('PACK')) {
+    return 'LOADING';
+  }
+  if (normalized.contains('MORNING') || normalized.contains('TRANSIT')) {
+    return 'IN_TRANSIT';
+  }
+  if (normalized.contains('DELIVER')) {
+    return 'DELIVERED';
+  }
+  return 'PLANNED';
+}
+
+String _deliveryStatusLabel(String status) {
+  return switch (status) {
+    'LOADING' => 'Packed',
+    'IN_TRANSIT' => 'Morning delivery',
+    'DELIVERED' => 'Delivered',
+    'FAILED' => 'Failed',
+    'CANCELLED' => 'Cancelled',
+    _ => 'Scheduled',
+  };
+}
+
+String _encodeNotes({required String address, required String notes}) {
+  return jsonEncode({
+    'address': address.trim().isEmpty ? 'No address added' : address.trim(),
+    'notes': notes.trim().isEmpty ? 'No notes added.' : notes.trim(),
+  });
+}
+
+(String, String) _decodeNotes(String value) {
+  try {
+    final payload = jsonDecode(value) as Map<String, dynamic>;
+    return (
+      payload['address']?.toString() ?? 'No address added',
+      payload['notes']?.toString() ?? 'No notes added.',
+    );
+  } catch (_) {
+    return (value.isEmpty ? 'No address added' : value, 'No notes added.');
+  }
+}
+
+(String, double, double) _routeNotes(String value) {
+  try {
+    final payload = jsonDecode(value) as Map<String, dynamic>;
+    return (
+      payload['description']?.toString() ?? 'Direct route',
+      _double(payload['distanceKm']),
+      _double(payload['deliveryKg']),
+    );
+  } catch (_) {
+    return (value.isEmpty ? 'Direct route' : value, 0, 0);
   }
 }

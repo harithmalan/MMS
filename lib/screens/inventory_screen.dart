@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
+import '../models/farm_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/glass_card.dart';
 
@@ -15,100 +17,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _activeFilter = 'All';
 
-  final List<_InventoryItem> _items = [
-    const _InventoryItem(
-      name: 'Oyster Mushroom Spawn',
-      quantity: '42',
-      unit: 'kg',
-      status: _InventoryStatus.ok,
-      progress: 0.85,
-      restockedDaysAgo: 2,
-      icon: Icons.spa_rounded,
-    ),
-    const _InventoryItem(
-      name: 'Shiitake Logs',
-      quantity: '28',
-      unit: 'units',
-      status: _InventoryStatus.ok,
-      progress: 0.70,
-      restockedDaysAgo: 5,
-      icon: Icons.forest_rounded,
-    ),
-    const _InventoryItem(
-      name: 'Substrate (Sawdust)',
-      quantity: '12',
-      unit: 'kg',
-      status: _InventoryStatus.critical,
-      progress: 0.24,
-      restockedDaysAgo: 11,
-      icon: Icons.grass_rounded,
-    ),
-    const _InventoryItem(
-      name: 'Polypropylene Bags',
-      quantity: '85',
-      unit: 'pcs',
-      status: _InventoryStatus.low,
-      progress: 0.42,
-      restockedDaysAgo: 7,
-      icon: Icons.inventory_2_rounded,
-    ),
-    const _InventoryItem(
-      name: 'Calcium Carbonate',
-      quantity: '3.2',
-      unit: 'kg',
-      status: _InventoryStatus.low,
-      progress: 0.32,
-      restockedDaysAgo: 13,
-      icon: Icons.science_rounded,
-    ),
-    const _InventoryItem(
-      name: 'Sterilized Grain Spawn',
-      quantity: '18',
-      unit: 'bags',
-      status: _InventoryStatus.ok,
-      progress: 0.60,
-      restockedDaysAgo: 4,
-      icon: Icons.grain_rounded,
-    ),
-    const _InventoryItem(
-      name: 'Ventilation Filters',
-      quantity: '6',
-      unit: 'units',
-      status: _InventoryStatus.ok,
-      progress: 0.75,
-      restockedDaysAgo: 8,
-      icon: Icons.air_rounded,
-    ),
-    const _InventoryItem(
-      name: 'Hydrogen Peroxide',
-      quantity: '2.1',
-      unit: 'L',
-      status: _InventoryStatus.critical,
-      progress: 0.21,
-      restockedDaysAgo: 15,
-      icon: Icons.opacity_rounded,
-    ),
-    const _InventoryItem(
-      name: 'pH Test Strips',
-      quantity: '120',
-      unit: 'pcs',
-      status: _InventoryStatus.ok,
-      progress: 0.80,
-      restockedDaysAgo: 3,
-      icon: Icons.straighten_rounded,
-    ),
-  ];
-
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  List<_InventoryItem> get _filteredItems {
+  List<_InventoryItem> _filteredItems(List<_InventoryItem> source) {
     final query = _searchController.text.trim().toLowerCase();
 
-    return _items.where((item) {
+    return source.where((item) {
       final matchesQuery = query.isEmpty || item.name.toLowerCase().contains(query);
       final matchesFilter = switch (_activeFilter) {
         'In Stock' => item.status == _InventoryStatus.ok,
@@ -246,6 +164,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                               name: trimmedName,
                               quantity: trimmedQuantity,
                               unit: trimmedUnit,
+                              category: trimmedCategory,
                               status: _InventoryStatus.ok,
                               progress: 0.65,
                               restockedDaysAgo: 0,
@@ -277,8 +196,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
       return;
     }
 
+    final quantity = double.tryParse(createdItem.quantity) ?? 0;
+    context.read<FarmState>().addInventoryItem(
+      name: createdItem.name,
+      quantity: quantity,
+      unit: createdItem.unit,
+      category: createdItem.category,
+    );
+
     setState(() {
-      _items.insert(0, createdItem);
       _activeFilter = 'All';
       _searchController.clear();
     });
@@ -286,7 +212,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _filteredItems;
+    final items = _filteredItems(
+      context.watch<FarmState>().inventoryItems.map(_fromBackendItem).toList(),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -719,6 +647,7 @@ class _InventoryItem {
     required this.name,
     required this.quantity,
     required this.unit,
+    required this.category,
     required this.status,
     required this.progress,
     required this.restockedDaysAgo,
@@ -728,10 +657,34 @@ class _InventoryItem {
   final String name;
   final String quantity;
   final String unit;
+  final String category;
   final _InventoryStatus status;
   final double progress;
   final int restockedDaysAgo;
   final IconData icon;
+}
+
+_InventoryItem _fromBackendItem(InventoryStockItem item) {
+  final reorderLevel = item.reorderLevel <= 0 ? 1 : item.reorderLevel;
+  final progress = (item.quantity / (reorderLevel * 2)).clamp(0.05, 1.0);
+  final status = item.quantity <= reorderLevel * 0.5
+      ? _InventoryStatus.critical
+      : item.quantity <= reorderLevel
+          ? _InventoryStatus.low
+          : _InventoryStatus.ok;
+
+  return _InventoryItem(
+    name: item.name,
+    quantity: item.quantity.toStringAsFixed(
+      item.quantity.truncateToDouble() == item.quantity ? 0 : 1,
+    ),
+    unit: item.unit,
+    category: item.category,
+    status: status,
+    progress: progress,
+    restockedDaysAgo: 0,
+    icon: _categoryIcon(item.category),
+  );
 }
 
 class _StatusStyle {

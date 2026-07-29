@@ -1,0 +1,31 @@
+id;title;description;priority;status;due_at;completed_at;created_at;farm_id
+1;cutover upright vamoose;../fake-data/blob/hipster.txt;URGENT;DONE;2026-06-24T10:06:00;2026-06-24T10:47:47;2026-06-24T15:23:09;1
+2;gah whether um;../fake-data/blob/hipster.txt;LOW;TODO;2026-06-24T09:40:53;2026-06-24T06:21:35;2026-06-24T23:35:40;2
+3;since;../fake-data/blob/hipster.txt;MEDIUM;DONE;2026-06-24T12:50:10;2026-06-24T07:59:42;2026-06-24T20:45:08;3
+4;really only yellowish;../fake-data/blob/hipster.txt;HIGH;CANCELLED;2026-06-24T13:52:21;2026-06-24T06:44:58;2026-06-24T18:50:27;4
+5;of bore unabashedly;../fake-data/blob/hipster.txt;MEDIUM;TODO;2026-06-24T21:15:09;2026-06-24T15:27:49;2026-06-24T23:07:09;5
+6;over gah annually;../fake-data/blob/hipster.txt;LOW;DONE;2026-06-24T08:34:32;2026-06-24T13:36:44;2026-06-25T02:19:02;6
+7;mmm explode;../fake-data/blob/hipster.txt;MEDIUM;TODO;2026-06-24T09:00:36;2026-06-24T18:24:03;2026-06-25T01:34:31;7
+8;scarily vacantly pfft;../fake-data/blob/hipster.txt;URGENT;DONE;2026-06-24T06:51:47;2026-06-24T22:21:03;2026-06-24T09:02:00;8
+9;weakly iridescence;../fake-data/blob/hipster.txt;MEDIUM;DONE;2026-06-24T17:20:08;2026-06-24T22:06:35;2026-06-24T05:58:35;9
+10;barring;../fake-data/blob/hipster.txt;HIGH;DONE;2026-06-24T12:45:40;2026-06-25T05:02:57;2026-06-24T12:33:36;10
+11;intermix;../fake-data/blob/hipster.txt;URGENT;CANCELLED;2026-06-24T10:38:47;2026-06-24T22:21:18;2026-06-25T04:26:36;11
+12;gah;../fake-data/blob/hipster.txt;HIGH;IN_PROGRESS;2026-06-24T22:47:12;2026-06-24T08:27:25;2026-06-24T20:02:26;12
+13;so card;../fake-data/blob/hipster.txt;LOW;DONE;2026-06-24T13:07:49;2026-06-25T03:53:02;2026-06-24T22:14:19;13
+14;scuttle excluding summary;../fake-data/blob/hipster.txt;MEDIUM;TODO;2026-06-24T23:12:58;2026-06-24T13:42:15;2026-06-24T06:33:27;14
+15;for oof;../fake-data/blob/hipster.txt;HIGH;TODO;2026-06-24T21:54:44;2026-06-25T04:12:37;2026-06-24T12:14:20;15
+16;meh;../fake-data/blob/hipster.txt;HIGH;TODO;2026-06-24T17:09:59;2026-06-24T06:25:33;2026-06-24T08:11:08;16
+17;or ultimately;../fake-data/blob/hipster.txt;URGENT;DONE;2026-06-24T21:31:10;2026-06-25T03:47:22;2026-06-24T20:40:11;17
+18;scrabble fast;../fake-data/blob/hipster.txt;URGENT;IN_PROGRESS;2026-06-24T20:08:36;2026-06-24T15:58:42;2026-06-25T01:54:37;18
+19;ad astride hm;../fake-data/blob/hipster.txt;URGENT;TODO;2026-06-24T05:41:52;2026-06-24T10:11:51;2026-06-24T21:36:11;19
+20;pants front;../fake-data/blob/hipster.txt;HIGH;TODO;2026-06-25T00:49:09;2026-06-24T11:21:55;2026-06-24T23:44:08;20
+21;stunning;../fake-data/blob/hipster.txt;LOW;DONE;2026-06-24T23:03:27;2026-06-24T22:34:40;2026-06-24T16:15:32;21
+22;impish;../fake-data/blob/hipster.txt;LOW;CANCELLED;2026-06-24T07:55:29;2026-06-24T09:17:02;2026-06-25T01:04:06;22
+23;knowingly;../fake-data/blob/hipster.txt;HIGH;TODO;2026-06-25T03:50:46;2026-06-24T07:23:24;2026-06-24T19:11:23;23
+24;magnetize although;../fake-data/blob/hipster.txt;URGENT;DONE;2026-06-25T04:18:02;2026-06-25T02:32:47;2026-06-24T22:57:17;24
+25;highly engage;../fake-data/blob/hipster.txt;URGENT;DONE;2026-06-25T02:45:51;2026-06-24T21:21:16;2026-06-25T03:39:32;25
+26;gentle;../fake-data/blob/hipster.txt;HIGH;TODO;2026-06-24T16:08:48;2026-06-24T06:20:48;2026-06-24T15:45:53;26
+27;where;../fake-data/blob/hipster.txt;HIGH;TODO;2026-06-24T10:43:48;2026-06-24T11:49:29;2026-06-24T09:36:13;27
+28;broadly;../fake-data/blob/hipster.txt;URGENT;CANCELLED;2026-06-24T07:10:00;2026-06-24T10:27:37;2026-06-24T09:21:16;28
+29;above gruesome briefly;../fake-data/blob/hipster.txt;LOW;DONE;2026-06-25T05:26:33;2026-06-24T19:26:47;2026-06-25T04:42:15;29
+30;eventually;../fake-data/blob/hipster.txt;URGENT;DONE;2026-06-24T23:38:48;2026-06-24T21:22:05;2026-06-24T12:41:10;30

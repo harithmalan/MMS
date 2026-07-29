@@ -1,0 +1,31 @@
+id;file_name;storage_path;content_type;dataset_type;status;row_count;uploaded_at;imported_at;error_summary;farm_id
+1;vastly hm;inside;goodwill;DEMAND;UPLOADED;20557;2026-06-24T20:45:37;2026-06-24T09:26:49;../fake-data/blob/hipster.txt;1
+2;fully;along;indeed;SALES;UPLOADED;19237;2026-06-24T22:39:52;2026-06-25T00:48:23;../fake-data/blob/hipster.txt;2
+3;pike;analogy;austere what;SALES;VALIDATING;4068;2026-06-24T15:23:14;2026-06-24T22:59:42;../fake-data/blob/hipster.txt;3
+4;blank viciously pure;flint shameless;how excited including;CULTIVATION;FAILED;24469;2026-06-24T20:14:24;2026-06-25T05:30:15;../fake-data/blob/hipster.txt;4
+5;decode for yuck;yuck fill useless;orange furthermore;CULTIVATION;UPLOADED;12230;2026-06-24T19:16:19;2026-06-25T03:59:29;../fake-data/blob/hipster.txt;5
+6;finally daughter;regularly release;worldly sweetly because;SALES;UPLOADED;2311;2026-06-24T20:05:53;2026-06-24T22:51:10;../fake-data/blob/hipster.txt;6
+7;meanwhile loyally;safely singe;ambitious desk because;SALES;VALIDATING;30154;2026-06-25T01:46:31;2026-06-24T13:18:46;../fake-data/blob/hipster.txt;7
+8;whose mmm;um;confusion;HARVEST;IMPORTED;32231;2026-06-25T04:59:39;2026-06-25T03:52:31;../fake-data/blob/hipster.txt;8
+9;apt;yum unsightly;gorgeous;INVENTORY;IMPORTED;2597;2026-06-24T19:16:28;2026-06-24T20:43:45;../fake-data/blob/hipster.txt;9
+10;arcade swiftly;circa;famously;HARVEST;FAILED;17853;2026-06-24T11:45:56;2026-06-25T01:28:57;../fake-data/blob/hipster.txt;10
+11;bank;travel nimble boo;minister;OTHER;UPLOADED;26720;2026-06-25T02:35:21;2026-06-25T02:15:43;../fake-data/blob/hipster.txt;11
+12;unethically ribbon segregate;wearily ill;whenever now;SALES;IMPORTED;3466;2026-06-24T17:28:52;2026-06-24T22:45:25;../fake-data/blob/hipster.txt;12
+13;ambitious monthly save;slake when alienated;drat;SALES;FAILED;18838;2026-06-24T22:49:30;2026-06-24T12:03:09;../fake-data/blob/hipster.txt;13
+14;next gurn writhing;exotic;outrun until longingly;HARVEST;UPLOADED;8910;2026-06-25T04:44:30;2026-06-24T16:57:45;../fake-data/blob/hipster.txt;14
+15;pish;under yum barring;busily indeed inasmuch;HARVEST;IMPORTED;31385;2026-06-25T05:07:03;2026-06-24T22:56:46;../fake-data/blob/hipster.txt;15
+16;thread insert although;knavishly;violently downchange;IMAGE;IMPORTED;17276;2026-06-24T06:38:15;2026-06-25T02:03:37;../fake-data/blob/hipster.txt;16
+17;council sleet;duh;object;SALES;FAILED;23938;2026-06-24T22:03:05;2026-06-24T21:20:56;../fake-data/blob/hipster.txt;17
+18;throughout;armoire limply ruddy;consequently;IMAGE;UPLOADED;31299;2026-06-24T07:22:30;2026-06-24T11:49:15;../fake-data/blob/hipster.txt;18
+19;gust instead;regarding shadowy;anti solidly reschedule;DEMAND;FAILED;23755;2026-06-25T05:17:29;2026-06-24T15:18:29;../fake-data/blob/hipster.txt;19
+20;diligently proud;underneath;unless;SALES;IMPORTED;28002;2026-06-24T06:40:30;2026-06-24T09:25:53;../fake-data/blob/hipster.txt;20
+21;er duh;ugh alarmed hepatitis;phrase;IMAGE;VALIDATING;15546;2026-06-24T16:57:34;2026-06-24T15:29:08;../fake-data/blob/hipster.txt;21
+22;reboot;motionless;an cop-out;HARVEST;FAILED;32237;2026-06-24T23:43:38;2026-06-24T23:06:32;../fake-data/blob/hipster.txt;22
+23;awareness;but;ick entrench;HARVEST;UPLOADED;7914;2026-06-25T04:29:27;2026-06-24T13:52:29;../fake-data/blob/hipster.txt;23
+24;cruelly;legend bah;dash;IMAGE;IMPORTED;30767;2026-06-24T22:21:24;2026-06-25T00:41:01;../fake-data/blob/hipster.txt;24
+25;duh by;oh inside along;request;IMAGE;VALIDATING;25255;2026-06-25T02:18:32;2026-06-24T21:45:07;../fake-data/blob/hipster.txt;25
+26;devil technician whine;against;lavish thigh pivot;DEMAND;FAILED;10607;2026-06-24T17:10:27;2026-06-25T01:35:38;../fake-data/blob/hipster.txt;26
+27;obnoxiously evenly knottily;provision cop-out;scarcely cinch;IMAGE;FAILED;21416;2026-06-24T16:45:17;2026-06-24T14:11:14;../fake-data/blob/hipster.txt;27
+28;smug;yippee;if absolve;IMAGE;IMPORTED;20745;2026-06-24T21:11:37;2026-06-24T21:03:46;../fake-data/blob/hipster.txt;28
+29;furthermore but;before;splay;SALES;VALIDATING;31105;2026-06-24T20:02:45;2026-06-24T13:24:12;../fake-data/blob/hipster.txt;29
+30;going analyse;and;vivid;SALES;UPLOADED;787;2026-06-24T23:01:40;2026-06-24T06:42:29;../fake-data/blob/hipster.txt;30

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <property name="now" value="current_timestamp" dbms="postgresql"/>
+    <property name="floatType" value="float4" dbms="postgresql"/>
+    <property name="clobType" value="clob" dbms="postgresql"/>
+    <property name="blobType" value="blob" dbms="postgresql"/>
+    <property name="uuidType" value="uuid" dbms="postgresql"/>
+    <property name="datetimeType" value="datetime" dbms="postgresql"/>
+    <property name="timeType" value="time(6)" dbms="postgresql"/>
+
+    <include file="config/liquibase/changelog/00000000000000_initial_schema.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625052912_added_entity_Farm.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053012_added_entity_FarmMember.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053112_added_entity_GrowingRoom.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053212_added_entity_MushroomStrain.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053312_added_entity_CultivationBatch.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053412_added_entity_CultivationLog.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053512_added_entity_BatchIssue.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053612_added_entity_FarmTask.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053712_added_entity_AppNotification.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053812_added_entity_Supplier.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053912_added_entity_InventoryItem.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054012_added_entity_InventoryMovement.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054112_added_entity_Product.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054212_added_entity_HarvestRecord.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054312_added_entity_Customer.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054412_added_entity_SalesOrder.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054512_added_entity_SalesOrderLine.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054612_added_entity_DemandRecord.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054712_added_entity_DistributionTrip.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054812_added_entity_DeliveryStop.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054912_added_entity_DailySummary.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625055012_added_entity_DatasetFile.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625055112_added_entity_ScanEvent.xml" relativeToChangelogFile="false"/>
+    <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
+    <include file="config/liquibase/changelog/20260625053012_added_entity_constraints_FarmMember.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053112_added_entity_constraints_GrowingRoom.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053212_added_entity_constraints_MushroomStrain.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053312_added_entity_constraints_CultivationBatch.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053412_added_entity_constraints_CultivationLog.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053512_added_entity_constraints_BatchIssue.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053612_added_entity_constraints_FarmTask.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053712_added_entity_constraints_AppNotification.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053812_added_entity_constraints_Supplier.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625053912_added_entity_constraints_InventoryItem.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054012_added_entity_constraints_InventoryMovement.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054112_added_entity_constraints_Product.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054212_added_entity_constraints_HarvestRecord.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054312_added_entity_constraints_Customer.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054412_added_entity_constraints_SalesOrder.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054512_added_entity_constraints_SalesOrderLine.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054612_added_entity_constraints_DemandRecord.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054712_added_entity_constraints_DistributionTrip.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054812_added_entity_constraints_DeliveryStop.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625054912_added_entity_constraints_DailySummary.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625055012_added_entity_constraints_DatasetFile.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260625055112_added_entity_constraints_ScanEvent.xml" relativeToChangelogFile="false"/>
+    <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
+    <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
+</databaseChangeLog>
