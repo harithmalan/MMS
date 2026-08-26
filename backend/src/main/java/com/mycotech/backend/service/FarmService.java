@@ -12,9 +12,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Service Implementation for managing {@link com.mycotech.backend.domain.Farm}.
- */
 @Service
 @Transactional
 public class FarmService {
@@ -44,8 +41,6 @@ public class FarmService {
     }
 
     /**
-     * Update a farm.
-     *
      * @param farmDTO the entity to save.
      * @return the persisted entity.
      */

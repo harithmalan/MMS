@@ -1,0 +1,416 @@
+[
+  {
+    "id": "AUTH-01",
+    "name": "Valid login returns 200 + JWT",
+    "category": "auth",
+    "expected": "200 + id_token",
+    "actual": "200 token_present=True",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AUTH-02",
+    "name": "Invalid credentials rejected",
+    "category": "auth",
+    "expected": "401",
+    "actual": "401",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AUTH-03",
+    "name": "Unauthenticated request to protected endpoint is rejected",
+    "category": "auth",
+    "expected": "401/403",
+    "actual": "401",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AUTH-04",
+    "name": "Valid JWT grants access to a protected endpoint",
+    "category": "auth",
+    "expected": "200",
+    "actual": "200",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "FARM-01",
+    "name": "Farm list returns the seeded MycoTech Farm",
+    "category": "farms",
+    "expected": "200, >=1 farm with a name",
+    "actual": "200 count=1",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "STRAIN-01",
+    "name": "Strain list is non-empty",
+    "category": "strains",
+    "expected": ">=1 strain",
+    "actual": "200 count=4",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "STRAIN-02",
+    "name": "Create strain persists submitted fields",
+    "category": "strains",
+    "expected": "201, name echoed back",
+    "actual": "201 name=QA Test Strain",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "STRAIN-03",
+    "name": "Delete created strain cleans up",
+    "category": "strains",
+    "expected": "204",
+    "actual": "204",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "BATCH-01",
+    "name": "Create cultivation batch persists status",
+    "category": "cultivation",
+    "expected": "201, status=ACTIVE",
+    "actual": "201 status=ACTIVE",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "BATCH-02",
+    "name": "Partial update changes batch status",
+    "category": "cultivation",
+    "expected": "200, status=ON_HOLD",
+    "actual": "200 status=ON_HOLD",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "BATCH-03",
+    "name": "Delete created batch cleans up",
+    "category": "cultivation",
+    "expected": "204",
+    "actual": "204",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "SUMMARY-01",
+    "name": "Daily summary coverage Jan 1 - today has no gaps",
+    "category": "daily-summary",
+    "expected": "0 missing days out of 236",
+    "actual": "0 missing",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "SUMMARY-02",
+    "name": "Every generated daily-summary row has sold/waste/task data filled in",
+    "category": "daily-summary",
+    "expected": "0 rows with null totalSalesAmount",
+    "actual": "0 of 236 still null",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "SUMMARY-03",
+    "name": "A known real manually-entered summary is untouched by the mock backfill",
+    "category": "daily-summary",
+    "expected": "totalHarvestKg=228.0, totalSalesAmount=205.0",
+    "actual": "{'activeBatchCount': 2, 'completedTaskCount': 6, 'farm': {'code': None, 'createdAt': None, 'id': 1, 'location': None, 'name': 'MycoTech Farm', 'status': None, 'timezone': None, 'updatedAt': None}, 'id': 71, 'lowStockItemCount': 8, 'notes': 'Demand rose in Neluwa and Pelawatta.', 'openIssueCount': 0, 'summaryDate': '2026-06-23', 'totalHarvestKg': 228.0, 'totalSalesAmount': 205.0}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "SUMMARY-04",
+    "name": "New daily summary round-trips harvest/sold/waste/tasks/notes",
+    "category": "daily-summary",
+    "expected": "201, all fields echoed",
+    "actual": "201 {'activeBatchCount': None, 'completedTaskCount': 3, 'farm': {'code': None, 'createdAt': None, 'id': 1, 'location': None, 'name': None, 'status': None, 'timezone': None, 'updatedAt': None}, 'id': 1807, 'lowStockItemCount': 4, 'notes': 'QA round-trip test', 'openIssueCount': None, 'summaryDate': '2026-08-24', 'totalHarvestKg': 199.5, 'totalSalesAmount': 180.25}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "SUMMARY-05",
+    "name": "Delete QA daily summary cleans up",
+    "category": "daily-summary",
+    "expected": "204",
+    "actual": "204",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "DEMAND-01",
+    "name": "Seed districts present in demand records",
+    "category": "demand",
+    "expected": "{Neluwa, Pelawatta, Thawalama} subset present",
+    "actual": "{'Thawalama', 'Baddegama', 'Pelawatta', 'Neluwa'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "DEMAND-02",
+    "name": "New demand record round-trips the district field",
+    "category": "demand",
+    "expected": "201, district=QA District",
+    "actual": "201 district=QA District",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "DEMAND-03",
+    "name": "Delete QA demand record cleans up",
+    "category": "demand",
+    "expected": "204",
+    "actual": "204",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "DEMAND-04",
+    "name": "Demand record missing required demandDate is rejected",
+    "category": "demand",
+    "expected": "400",
+    "actual": "400",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "TASK-01",
+    "name": "Backend still requires createdAt (guards against the old client bug regressing silently)",
+    "category": "tasks",
+    "expected": "400",
+    "actual": "400",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "TASK-02",
+    "name": "Task create with createdAt (matches app's fixed payload) succeeds",
+    "category": "tasks",
+    "expected": "201, title echoed",
+    "actual": "201 {'assignedTo': None, 'batch': None, 'completedAt': None, 'createdAt': '2026-08-24T00:00:00Z', 'createdBy': None, 'description': 'created by automated test', 'dueAt': None, 'farm': {'code': None, 'createdAt': None, 'id': 1, 'location': None, 'name': None, 'status': None, 'timezone': None, 'updatedAt': None}, 'id': 2002, 'priority': 'MEDIUM', 'room': None, 'status': 'TODO', 'title': 'QA created task'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "TASK-03",
+    "name": "PUT with 'title' field actually renames the task (regression for the taskName bug)",
+    "category": "tasks",
+    "expected": "200, title=QA renamed task",
+    "actual": "200 title=QA renamed task",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "TASK-04",
+    "name": "Status-only update leaves createdAt intact",
+    "category": "tasks",
+    "expected": "200, status=DONE, createdAt still set",
+    "actual": "200 status=DONE createdAt=2026-08-24T00:00:00Z",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "TASK-05",
+    "name": "Delete QA task cleans up",
+    "category": "tasks",
+    "expected": "204",
+    "actual": "204",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "INV-01",
+    "name": "Create inventory item persists quantity",
+    "category": "inventory",
+    "expected": "201, quantityOnHand=5.0",
+    "actual": "201 {'active': True, 'category': 'SUBSTRATE', 'expiryDate': None, 'farm': {'code': None, 'createdAt': None, 'id': 1, 'location': None, 'name': None, 'status': None, 'timezone': None, 'updatedAt': None}, 'id': 1903, 'name': 'QA Inventory Item', 'quantityOnHand': 5.0, 'reorderLevel': 10.0, 'sku': 'QA-SKU-01', 'storageLocation': None, 'supplier': None, 'unit': 'kg'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "INV-02",
+    "name": "Quantity update persists (drives the low-stock badge client-side)",
+    "category": "inventory",
+    "expected": "200, quantityOnHand=50.0",
+    "actual": "200 quantityOnHand=50.0",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "INV-03",
+    "name": "Delete QA inventory item cleans up",
+    "category": "inventory",
+    "expected": "204",
+    "actual": "204",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "DIST-01",
+    "name": "Create customer/shop succeeds",
+    "category": "distribution",
+    "expected": "201",
+    "actual": "201 ok",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "DIST-02",
+    "name": "Create distribution trip round-trips the packed notes payload (distanceKm/deliveryKg live inside notes, not top-level DTO fields)",
+    "category": "distribution",
+    "expected": "201, notes JSON echoed back unchanged",
+    "actual": "201 notes={\"description\": \"QA delivery run\", \"distanceKm\": 12.5, \"deliveryKg\": 30.0}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "DIST-03a",
+    "name": "Delete QA distribution trip cleans up",
+    "category": "distribution",
+    "expected": "204",
+    "actual": "204",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "DIST-03b",
+    "name": "Delete QA customer cleans up",
+    "category": "distribution",
+    "expected": "204",
+    "actual": "204",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "NOTIF-01",
+    "name": "Notifications list is reachable and shaped as expected",
+    "category": "notifications",
+    "expected": "200, list",
+    "actual": "200 type=list",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-01",
+    "name": "Empty history returns a safe 'unknown' fallback",
+    "category": "ai-demand",
+    "expected": "trend=unknown, confidence=low, predicted_kg=0",
+    "actual": "{'confidence': 'low', 'data_points_used': 0, 'message': 'No demand history available yet for this district.', 'predicted_kg': 0, 'trend': 'unknown'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-02",
+    "name": "Single data point is a carry-forward estimate at low confidence",
+    "category": "ai-demand",
+    "expected": "predicted_kg=77.0, confidence=low",
+    "actual": "{'confidence': 'low', 'data_points_used': 1, 'message': 'Only one data point on record; prediction is a carry-forward estimate.', 'predicted_kg': 77.0, 'trend': 'stable'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-03",
+    "name": "Monotonically rising 7-point history is classified rising, high confidence",
+    "category": "ai-demand",
+    "expected": "trend=rising, confidence=high",
+    "actual": "{'confidence': 'high', 'data_points_used': 7, 'predicted_kg': 102.79, 'trend': 'rising'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-04",
+    "name": "Monotonically falling 7-point history is classified falling, high confidence",
+    "category": "ai-demand",
+    "expected": "trend=falling, confidence=high",
+    "actual": "{'confidence': 'high', 'data_points_used': 7, 'predicted_kg': 50.84, 'trend': 'falling'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-05",
+    "name": "Flat 7-point history is classified stable, high confidence",
+    "category": "ai-demand",
+    "expected": "trend=stable, confidence=high",
+    "actual": "{'confidence': 'high', 'data_points_used': 7, 'predicted_kg': 100.0, 'trend': 'stable'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-06",
+    "name": "2-point history gets medium confidence (below the 3-point low-confidence floor... n<3 => low)",
+    "category": "ai-demand",
+    "expected": "confidence=low (n=2 < 3)",
+    "actual": "{'confidence': 'low', 'data_points_used': 2, 'predicted_kg': 108.67, 'trend': 'rising'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-06b",
+    "name": "5-point history gets medium confidence (3<=n<7)",
+    "category": "ai-demand",
+    "expected": "confidence=medium",
+    "actual": "{'confidence': 'medium', 'data_points_used': 5, 'predicted_kg': 70.33, 'trend': 'rising'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-07",
+    "name": "Malformed entries (missing date/quantity) are skipped, not crashed on",
+    "category": "ai-demand",
+    "expected": "data_points_used=1",
+    "actual": "{'confidence': 'low', 'data_points_used': 1, 'message': 'Only one data point on record; prediction is a carry-forward estimate.', 'predicted_kg': 80.0, 'trend': 'stable'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-DEMAND-08",
+    "name": "Steep decline never predicts a negative quantity",
+    "category": "ai-demand",
+    "expected": "predicted_kg >= 0",
+    "actual": "{'confidence': 'medium', 'data_points_used': 6, 'predicted_kg': 0.0, 'trend': 'falling'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-SCAN-01",
+    "name": "Scan request with no image is rejected",
+    "category": "ai-scan",
+    "expected": "400",
+    "actual": "400",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-SCAN-02",
+    "name": "A flat/blurry image is rejected as low_quality before classification",
+    "category": "ai-scan",
+    "expected": "status=low_quality",
+    "actual": "{'confidence': 0, 'message': 'This photo looks blurry or out of focus. Hold the camera steady, make sure the mushroom is well lit and in focus, then try again.', 'status': 'low_quality'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-SCAN-03",
+    "name": "A high-frequency (sharp) synthetic image passes the quality gate",
+    "category": "ai-scan",
+    "expected": "status != low_quality",
+    "actual": "{'common_name': 'Porcini / Bolete', 'confidence': 70.9, 'genus': 'Boletus', 'google_lens_url': 'https://lens.google.com/', 'message': 'This mushroom could not be confidently identified. It may be a species our model has not been trained on.', 'safety': 'edible', 'status': 'low_confidence'}",
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "AI-SCAN-04",
+    "name": "A real training-set photo classifies without error and returns a genus/status",
+    "category": "ai-scan",
+    "expected": "200 with status+confidence fields",
+    "actual": "{'common_name': 'Button / Field Mushroom', 'confidence': 83.7, 'description': 'One of the most widely cultivated mushrooms. The edible species are safe; toxic ones can cause gastrointestinal issues.',",
+    "passed": true,
+    "notes": ""
+  }
+]

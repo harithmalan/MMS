@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Adds a first-class district column to demand_record, replacing the
+        earlier workaround of storing the district name inside the notes field.
+    -->
+    <changeSet id="20260819120000-1" author="mycotech">
+        <addColumn tableName="demand_record">
+            <column name="district" type="varchar(120)" defaultValue="Unspecified">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+        <update tableName="demand_record">
+            <column name="district" valueComputed="notes" />
+            <where>notes IS NOT NULL AND notes != ''</where>
+        </update>
+    </changeSet>
+</databaseChangeLog>

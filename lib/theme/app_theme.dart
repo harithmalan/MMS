@@ -49,18 +49,19 @@ class AppTheme {
       ),
     );
 
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.accentPrimary,
-      brightness: Brightness.dark,
-    ).copyWith(
-      primary: AppColors.accentPrimary,
-      secondary: AppColors.accentMid,
-      tertiary: AppColors.accentStrong,
-      surface: AppColors.bgSurface,
-      onPrimary: AppColors.bgDeep,
-      onSurface: AppColors.textPrimary,
-      outline: AppColors.borderSoft,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.accentPrimary,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: AppColors.accentPrimary,
+          secondary: AppColors.accentMid,
+          tertiary: AppColors.accentStrong,
+          surface: AppColors.bgSurface,
+          onPrimary: AppColors.bgDeep,
+          onSurface: AppColors.textPrimary,
+          outline: AppColors.borderSoft,
+        );
 
     return base.copyWith(
       colorScheme: colorScheme,

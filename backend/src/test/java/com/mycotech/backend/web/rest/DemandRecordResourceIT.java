@@ -191,6 +191,33 @@ class DemandRecordResourceIT {
 
     @Test
     @Transactional
+    void createDemandRecordPersistsDistrict() throws Exception {
+        // The district column replaced the old workaround of storing the
+        // district name inside notes - verify it actually round-trips
+        // through the REST API and lands in the database correctly.
+        demandRecord.setDistrict("Neluwa");
+        DemandRecordDTO demandRecordDTO = demandRecordMapper.toDto(demandRecord);
+
+        var returnedDemandRecordDTO = om.readValue(
+            restDemandRecordMockMvc
+                .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(demandRecordDTO)))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(),
+            DemandRecordDTO.class
+        );
+
+        assertThat(returnedDemandRecordDTO.getDistrict()).isEqualTo("Neluwa");
+
+        var returnedDemandRecord = demandRecordMapper.toEntity(returnedDemandRecordDTO);
+        assertThat(getPersistedDemandRecord(returnedDemandRecord).getDistrict()).isEqualTo("Neluwa");
+
+        insertedDemandRecord = returnedDemandRecord;
+    }
+
+    @Test
+    @Transactional
     void createDemandRecordWithExistingId() throws Exception {
         // Create the DemandRecord with an existing ID
         demandRecord.setId(1L);

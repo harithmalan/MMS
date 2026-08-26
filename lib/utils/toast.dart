@@ -32,12 +32,17 @@ void showAppToast(BuildContext context, String message) {
               height: 56,
               decoration: const BoxDecoration(
                 color: AppColors.accentPrimary,
-                borderRadius: BorderRadius.horizontal(left: Radius.circular(16)),
+                borderRadius: BorderRadius.horizontal(
+                  left: Radius.circular(16),
+                ),
               ),
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
                 child: Text(
                   message,
                   style: const TextStyle(

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'pending_write_queue.dart';
+
 class BackendApiException implements Exception {
   const BackendApiException(this.message);
 
@@ -13,7 +15,9 @@ class BackendApiException implements Exception {
 }
 
 class BackendApi {
-  BackendApi({http.Client? client}) : _client = client ?? http.Client();
+  BackendApi({http.Client? client, PendingWriteQueue? pendingWrites})
+    : _client = client ?? http.Client(),
+      pendingWrites = pendingWrites ?? PendingWriteQueue();
 
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const _configuredUsername = String.fromEnvironment(
@@ -26,6 +30,7 @@ class BackendApi {
   );
 
   final http.Client _client;
+  final PendingWriteQueue pendingWrites;
   String? _token;
   Map<String, dynamic>? _activeFarm;
 
@@ -73,25 +78,71 @@ class BackendApi {
     return payload.cast<Map<String, dynamic>>();
   }
 
-  Future<Map<String, dynamic>> post(
+  /// Returns null (instead of throwing) when the write couldn't reach the
+  /// backend at all - the request has been queued in [pendingWrites] and
+  /// will be replayed by [retryPendingWrites]. A real server-side rejection
+  /// (validation error, 4xx/5xx) still throws normally, since retrying an
+  /// invalid request would never succeed.
+  Future<Map<String, dynamic>?> post(
     String path,
     Map<String, dynamic> body,
   ) async {
-    final response = await _send('POST', path, body: body);
-    return jsonDecode(response.body) as Map<String, dynamic>;
+    try {
+      final response = await _send('POST', path, body: body);
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } on BackendApiException {
+      rethrow;
+    } catch (_) {
+      await pendingWrites.enqueue(
+        PendingWrite(method: 'POST', path: path, body: body),
+      );
+      return null;
+    }
   }
 
-  Future<Map<String, dynamic>> put(
+  Future<Map<String, dynamic>?> put(
     String path,
     Map<String, dynamic> body,
   ) async {
-    final response = await _send('PUT', path, body: body);
-    return jsonDecode(response.body) as Map<String, dynamic>;
+    try {
+      final response = await _send('PUT', path, body: body);
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } on BackendApiException {
+      rethrow;
+    } catch (_) {
+      await pendingWrites.enqueue(
+        PendingWrite(method: 'PUT', path: path, body: body),
+      );
+      return null;
+    }
   }
 
   Future<void> delete(String path) async {
-    await _send('DELETE', path);
+    try {
+      await _send('DELETE', path);
+    } on BackendApiException {
+      rethrow;
+    } catch (_) {
+      await pendingWrites.enqueue(PendingWrite(method: 'DELETE', path: path));
+    }
   }
+
+  /// Replays queued offline writes against the real endpoints, in the order
+  /// they were made.
+  Future<void> retryPendingWrites() async {
+    await pendingWrites.retry((write) async {
+      switch (write.method) {
+        case 'POST':
+          await _send('POST', write.path, body: write.body);
+        case 'PUT':
+          await _send('PUT', write.path, body: write.body);
+        case 'DELETE':
+          await _send('DELETE', write.path);
+      }
+    });
+  }
+
+  Future<int> pendingWriteCount() => pendingWrites.count();
 
   Future<Map<String, dynamic>> activeFarm() async {
     if (_activeFarm != null) {
@@ -132,7 +183,11 @@ class BackendApi {
 
     final response = switch (method) {
       'GET' => await _client.get(uri, headers: headers),
-      'POST' => await _client.post(uri, headers: headers, body: jsonEncode(body)),
+      'POST' => await _client.post(
+        uri,
+        headers: headers,
+        body: jsonEncode(body),
+      ),
       'PUT' => await _client.put(uri, headers: headers, body: jsonEncode(body)),
       'DELETE' => await _client.delete(uri, headers: headers),
       _ => throw BackendApiException('Unsupported HTTP method $method'),

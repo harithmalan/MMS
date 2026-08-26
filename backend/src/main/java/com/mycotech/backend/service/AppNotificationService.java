@@ -12,9 +12,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Service Implementation for managing {@link com.mycotech.backend.domain.AppNotification}.
- */
 @Service
 @Transactional
 public class AppNotificationService {
@@ -31,8 +28,6 @@ public class AppNotificationService {
     }
 
     /**
-     * Save a appNotification.
-     *
      * @param appNotificationDTO the entity to save.
      * @return the persisted entity.
      */
@@ -57,8 +52,6 @@ public class AppNotificationService {
     }
 
     /**
-     * Partially update a appNotification.
-     *
      * @param appNotificationDTO the entity to update partially.
      * @return the persisted entity.
      */
@@ -89,8 +82,6 @@ public class AppNotificationService {
     }
 
     /**
-     * Get all the appNotifications with eager load of many-to-many relationships.
-     *
      * @return the list of entities.
      */
     public Page<AppNotificationDTO> findAllWithEagerRelationships(Pageable pageable) {
@@ -98,8 +89,6 @@ public class AppNotificationService {
     }
 
     /**
-     * Get one appNotification by id.
-     *
      * @param id the id of the entity.
      * @return the entity.
      */
@@ -110,8 +99,6 @@ public class AppNotificationService {
     }
 
     /**
-     * Delete the appNotification by id.
-     *
      * @param id the id of the entity.
      */
     public void delete(Long id) {
