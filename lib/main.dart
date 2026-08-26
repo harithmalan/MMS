@@ -7,8 +7,11 @@ import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
 
+import 'utils/notifications.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LocalNotificationService.initialize();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,

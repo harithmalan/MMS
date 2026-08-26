@@ -22,6 +22,9 @@ public class DemandRecordDTO implements Serializable {
     @NotNull
     private DemandSource source;
 
+    @Size(max = 120)
+    private String district;
+
     @DecimalMin(value = "0")
     private BigDecimal expectedQuantityKg;
 
@@ -61,6 +64,14 @@ public class DemandRecordDTO implements Serializable {
 
     public void setSource(DemandSource source) {
         this.source = source;
+    }
+
+    public String getDistrict() {
+        return district;
+    }
+
+    public void setDistrict(String district) {
+        this.district = district;
     }
 
     public BigDecimal getExpectedQuantityKg() {
@@ -139,6 +150,7 @@ public class DemandRecordDTO implements Serializable {
             "id=" + getId() +
             ", demandDate='" + getDemandDate() + "'" +
             ", source='" + getSource() + "'" +
+            ", district='" + getDistrict() + "'" +
             ", expectedQuantityKg=" + getExpectedQuantityKg() +
             ", actualQuantityKg=" + getActualQuantityKg() +
             ", marketPrice=" + getMarketPrice() +

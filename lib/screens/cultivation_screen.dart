@@ -218,11 +218,17 @@ class CultivationScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _openAddSpeciesSheet(BuildContext context) async {
+  Future<void> _openSpeciesSheet(
+    BuildContext context, {
+    MushroomSpecies? existing,
+  }) async {
     final farmState = context.read<FarmState>();
-    final nameController = TextEditingController();
-    final growthController = TextEditingController(text: '30');
-    final notesController = TextEditingController();
+    final nameController = TextEditingController(text: existing?.name ?? '');
+    final growthController = TextEditingController(
+      text: existing?.growthDays.toString() ?? '30',
+    );
+    final notesController = TextEditingController(text: existing?.notes ?? '');
+    final isEditing = existing != null;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -234,14 +240,24 @@ class CultivationScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SheetTitle(title: 'Add Mushroom Species'),
+              _SheetTitle(
+                title: isEditing
+                    ? 'Edit Mushroom Species'
+                    : 'Add Mushroom Species',
+              ),
               const SizedBox(height: 18),
               const _SheetLabel(label: 'Species name'),
               const SizedBox(height: 8),
               _SheetField(
                 child: TextField(
                   controller: nameController,
-                  style: const TextStyle(color: AppColors.textPrimary),
+                  enabled:
+                      !isEditing, // Do not allow changing name for an existing species
+                  style: TextStyle(
+                    color: isEditing
+                        ? AppColors.textMuted
+                        : AppColors.textPrimary,
+                  ),
                   decoration: const InputDecoration(
                     hintText: 'e.g. Milky',
                     hintStyle: TextStyle(color: AppColors.textMuted),
@@ -289,13 +305,22 @@ class CultivationScreen extends StatelessWidget {
                     return;
                   }
 
-                  farmState.addSpecies(
-                    nameController.text,
-                    growthDays,
-                    notesController.text,
-                  );
+                  if (isEditing) {
+                    farmState.updateSpecies(
+                      existing.name,
+                      growthDays,
+                      notesController.text,
+                    );
+                    showAppToast(context, 'Mushroom species updated.');
+                  } else {
+                    farmState.addSpecies(
+                      nameController.text,
+                      growthDays,
+                      notesController.text,
+                    );
+                    showAppToast(context, 'Mushroom species added.');
+                  }
                   Navigator.of(context).pop();
-                  showAppToast(context, 'Mushroom species added.');
                 },
               ),
             ],
@@ -337,7 +362,7 @@ class CultivationScreen extends StatelessWidget {
                         runSpacing: 10,
                         children: [
                           OutlinedButton.icon(
-                            onPressed: () => _openAddSpeciesSheet(context),
+                            onPressed: () => _openSpeciesSheet(context),
                             icon: const Icon(Icons.spa_rounded, size: 18),
                             label: const Text('Add Species'),
                             style: OutlinedButton.styleFrom(
@@ -393,6 +418,8 @@ class CultivationScreen extends StatelessWidget {
                       final item = farmState.species[index];
                       return _SpeciesCard(
                         species: item,
+                        onEdit: () =>
+                            _openSpeciesSheet(context, existing: item),
                         onDelete: farmState.species.length <= 1
                             ? null
                             : () {
@@ -476,9 +503,14 @@ class _CycleCard extends StatelessWidget {
 }
 
 class _SpeciesCard extends StatelessWidget {
-  const _SpeciesCard({required this.species, required this.onDelete});
+  const _SpeciesCard({
+    required this.species,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final MushroomSpecies species;
+  final VoidCallback onEdit;
   final VoidCallback? onDelete;
 
   @override
@@ -504,13 +536,59 @@ class _SpeciesCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline_rounded),
-                color: onDelete == null
-                    ? AppColors.textMuted
-                    : const Color(0xFFF6C078),
-                tooltip: 'Delete species',
+              PopupMenuButton<String>(
+                icon: const Icon(
+                  Icons.more_vert_rounded,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+                padding: EdgeInsets.zero,
+                splashRadius: 20,
+                color: AppColors.bgPanel,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                onSelected: (value) {
+                  if (value == 'edit') onEdit();
+                  if (value == 'delete' && onDelete != null) onDelete!();
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.edit_rounded,
+                          size: 18,
+                          color: AppColors.textPrimary,
+                        ),
+                        SizedBox(width: 10),
+                        Text(
+                          'Edit Species',
+                          style: TextStyle(color: AppColors.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (onDelete != null)
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: Color(0xFFF6C078),
+                          ),
+                          SizedBox(width: 10),
+                          Text(
+                            'Delete Species',
+                            style: TextStyle(color: Color(0xFFF6C078)),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

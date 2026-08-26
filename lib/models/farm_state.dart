@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../services/ai_api.dart';
 import '../services/backend_api.dart';
 
 enum CultivationCycleStatus { planning, active, harvesting, completed }
@@ -17,6 +19,8 @@ class DistrictDemand {
   final double dailyDemandKg;
   final int? backendId;
 }
+
+typedef _DemandPoint = ({DateTime date, double quantity});
 
 class MushroomSpecies {
   const MushroomSpecies({
@@ -181,6 +185,7 @@ class FarmTaskItem {
     required this.priority,
     required this.status,
     required this.dueAt,
+    required this.createdAt,
     this.backendId,
   });
 
@@ -190,6 +195,7 @@ class FarmTaskItem {
   final String priority;
   final String status;
   final DateTime? dueAt;
+  final DateTime createdAt;
   final int? backendId;
 }
 
@@ -230,12 +236,36 @@ class AppSettings {
   }
 }
 
+class AiScanHistory {
+  const AiScanHistory({
+    required this.id,
+    required this.targetCode,
+    required this.confidence,
+    required this.safety,
+    required this.scannedAt,
+    this.backendId,
+  });
+
+  final String id;
+  final String targetCode; // Genus/species
+  final double confidence;
+  final String safety; // resultMessage (e.g., Edible, Toxic, Unknown)
+  final DateTime scannedAt;
+  final int? backendId;
+}
+
 class FarmState extends ChangeNotifier {
-  FarmState({BackendApi? api}) : _api = api ?? BackendApi();
+  FarmState({BackendApi? api, AiApi? aiApi})
+    : _api = api ?? BackendApi(),
+      _aiApi = aiApi ?? AiApi();
 
   final BackendApi _api;
+  final AiApi _aiApi;
 
   final List<DistrictDemand> _districts = [];
+  final Map<String, List<_DemandPoint>> _demandHistoryByDistrict = {};
+  final Map<String, List<int>> _demandRecordIdsByDistrict = {};
+  final Map<String, DemandForecast> _demandForecasts = {};
   final List<MushroomSpecies> _species = [];
   final List<CultivationCycle> _cycles = [];
   final List<Shop> _shops = [];
@@ -244,10 +274,12 @@ class FarmState extends ChangeNotifier {
   final List<AppNotification> _notifications = [];
   final List<InventoryStockItem> _inventoryItems = [];
   final List<FarmTaskItem> _tasks = [];
+  final List<AiScanHistory> _scanHistory = [];
 
   Map<String, dynamic>? _farm;
   bool _isLoading = false;
   String? _errorMessage;
+  int _pendingWriteCount = 0;
 
   AppSettings _settings = const AppSettings(
     farmName: 'MycoTech Farm',
@@ -259,6 +291,9 @@ class FarmState extends ChangeNotifier {
   );
 
   List<DistrictDemand> get districts => List.unmodifiable(_districts);
+
+  Map<String, DemandForecast> get demandForecasts =>
+      Map.unmodifiable(_demandForecasts);
   List<MushroomSpecies> get species => List.unmodifiable(_species);
   List<CultivationCycle> get cycles => List.unmodifiable(_cycles);
   List<Shop> get shops => List.unmodifiable(_shops);
@@ -268,18 +303,18 @@ class FarmState extends ChangeNotifier {
   List<InventoryStockItem> get inventoryItems =>
       List.unmodifiable(_inventoryItems);
   List<FarmTaskItem> get tasks => List.unmodifiable(_tasks);
+  List<AiScanHistory> get scanHistory => List.unmodifiable(_scanHistory);
   AppSettings get settings => _settings;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  int get pendingWriteCount => _pendingWriteCount;
   bool get hasLoadedCoreData => _districts.isNotEmpty && _species.isNotEmpty;
 
   int get unreadNotificationCount =>
       _notifications.where((notification) => !notification.isRead).length;
 
   Future<void> loadFromBackend() async {
-    if (_isLoading) {
-      return;
-    }
+    if (_isLoading) return;
 
     _isLoading = true;
     _errorMessage = null;
@@ -287,9 +322,11 @@ class FarmState extends ChangeNotifier {
 
     try {
       _farm = await _api.activeFarm();
+      await _api.retryPendingWrites();
       await _loadCollections();
       await _bootstrapStarterDataIfNeeded();
-      await _loadCollections();
+      unawaited(_refreshDemandForecasts());
+      _pendingWriteCount = await _api.pendingWriteCount();
       _settings = _settings.copyWith(
         farmName: _string(_farm, 'name', fallback: _settings.farmName),
         defaultDistrict: _string(
@@ -327,13 +364,47 @@ class FarmState extends ChangeNotifier {
       await _api.post('/api/demand-records', {
         'demandDate': _date(DateTime.now()),
         'source': 'MANUAL',
+        'district': trimmedName,
         'expectedQuantityKg': dailyDemandKg,
-        'actualQuantityKg': 0,
+        'actualQuantityKg': dailyDemandKg,
         'marketPrice': 0,
-        'notes': trimmedName,
         'farm': _farmRef(),
       });
     });
+    unawaited(_refreshDemandForecasts());
+  }
+
+  /// Records today's reported demand as a new dated entry rather than
+  /// overwriting the previous one, so the district builds up real history
+  /// for [_refreshDemandForecasts] to learn a trend from.
+  Future<void> updateDistrictDemand(String name, double newDemand) async {
+    final index = _districts.indexWhere((item) => item.name == name);
+    if (index == -1 || newDemand <= 0) return;
+
+    final existing = _districts[index];
+    _districts[index] = DistrictDemand(
+      name: existing.name,
+      dailyDemandKg: newDemand,
+      backendId: existing.backendId,
+    );
+    _addNotification(
+      title: 'District updated',
+      message: 'Demand for ${existing.name} updated to $newDemand kg/day.',
+    );
+    notifyListeners();
+
+    await _write(() async {
+      await _api.post('/api/demand-records', {
+        'demandDate': _date(DateTime.now()),
+        'source': 'MANUAL',
+        'district': existing.name,
+        'expectedQuantityKg': newDemand,
+        'actualQuantityKg': newDemand,
+        'marketPrice': 0,
+        'farm': _farmRef(),
+      });
+    });
+    unawaited(_refreshDemandForecasts());
   }
 
   Future<void> deleteDistrict(String name) async {
@@ -341,8 +412,13 @@ class FarmState extends ChangeNotifier {
       return;
     }
 
-    final district = _districts.firstWhere((item) => item.name == name);
+    final recordIds = List<int>.from(
+      _demandRecordIdsByDistrict[name] ?? const [],
+    );
     _districts.removeWhere((item) => item.name == name);
+    _demandHistoryByDistrict.remove(name);
+    _demandRecordIdsByDistrict.remove(name);
+    _demandForecasts.remove(name);
     _cycles.removeWhere((cycle) => cycle.district == name);
     _addNotification(
       title: 'District removed',
@@ -350,8 +426,12 @@ class FarmState extends ChangeNotifier {
     );
     notifyListeners();
 
-    if (district.backendId != null) {
-      await _write(() => _api.delete('/api/demand-records/${district.backendId}'));
+    if (recordIds.isNotEmpty) {
+      await _write(() async {
+        for (final id in recordIds) {
+          await _api.delete('/api/demand-records/$id');
+        }
+      });
     }
   }
 
@@ -386,6 +466,40 @@ class FarmState extends ChangeNotifier {
     });
   }
 
+  Future<void> updateSpecies(String name, int newDays, String newNotes) async {
+    final index = _species.indexWhere((s) => s.name == name);
+    if (index == -1 || newDays <= 0) return;
+
+    final existing = _species[index];
+    _species[index] = MushroomSpecies(
+      name: existing.name,
+      growthDays: newDays,
+      notes: newNotes,
+      backendId: existing.backendId,
+    );
+    _addNotification(
+      title: 'Species updated',
+      message: '${existing.name} updated with $newDays days cycle.',
+    );
+    notifyListeners();
+
+    if (existing.backendId != null) {
+      await _write(() async {
+        await _api.put('/api/mushroom-strains/${existing.backendId}', {
+          'id': existing.backendId,
+          'name': existing.name,
+          'species': existing.name,
+          'expectedIncubationDays': newDays,
+          'expectedFruitingDays': 0,
+          'notes': newNotes.trim().isEmpty
+              ? 'No notes added.'
+              : newNotes.trim(),
+          'farm': _farmRef(),
+        });
+      });
+    }
+  }
+
   Future<void> deleteSpecies(String name) async {
     if (_species.length <= 1) {
       return;
@@ -401,7 +515,9 @@ class FarmState extends ChangeNotifier {
     notifyListeners();
 
     if (item.backendId != null) {
-      await _write(() => _api.delete('/api/mushroom-strains/${item.backendId}'));
+      await _write(
+        () => _api.delete('/api/mushroom-strains/${item.backendId}'),
+      );
     }
   }
 
@@ -499,6 +615,40 @@ class FarmState extends ChangeNotifier {
     });
   }
 
+  Future<void> updateShop(Shop updatedShop) async {
+    final index = _shops.indexWhere((item) => item.id == updatedShop.id);
+    if (index == -1) return;
+
+    final existing = _shops[index];
+    _shops[index] = Shop(
+      id: updatedShop.id,
+      name: updatedShop.name,
+      district: updatedShop.district,
+      contact: updatedShop.contact,
+      address: updatedShop.address,
+      notes: updatedShop.notes,
+      backendId: existing.backendId,
+    );
+    _addNotification(
+      title: 'Shop updated',
+      message: '${updatedShop.name} info was updated.',
+    );
+    notifyListeners();
+
+    if (existing.backendId != null) {
+      await _write(() async {
+        await _api.put('/api/customers/${existing.backendId}', {
+          'id': existing.backendId,
+          'name': updatedShop.name,
+          'contactDetails': updatedShop.contact,
+          'address': updatedShop.address,
+          'region': updatedShop.district,
+          'farm': _farmRef(),
+        });
+      });
+    }
+  }
+
   Future<void> deleteShop(String id) async {
     final index = _shops.indexWhere((item) => item.id == id);
     if (index == -1) {
@@ -531,7 +681,9 @@ class FarmState extends ChangeNotifier {
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       shopName: shopName,
       district: district,
-      description: description.trim().isEmpty ? 'Direct route' : description.trim(),
+      description: description.trim().isEmpty
+          ? 'Direct route'
+          : description.trim(),
       distanceKm: distanceKm,
       deliveryKg: deliveryKg,
       status: status.trim().isEmpty ? 'Scheduled' : status.trim(),
@@ -547,7 +699,9 @@ class FarmState extends ChangeNotifier {
   }
 
   Future<void> updateDeliveryRoute(DeliveryRoute route) async {
-    final routeIndex = _deliveryRoutes.indexWhere((item) => item.id == route.id);
+    final routeIndex = _deliveryRoutes.indexWhere(
+      (item) => item.id == route.id,
+    );
     if (routeIndex == -1) {
       return;
     }
@@ -584,7 +738,9 @@ class FarmState extends ChangeNotifier {
     notifyListeners();
 
     if (route.backendId != null) {
-      await _write(() => _api.delete('/api/distribution-trips/${route.backendId}'));
+      await _write(
+        () => _api.delete('/api/distribution-trips/${route.backendId}'),
+      );
     }
   }
 
@@ -670,6 +826,198 @@ class FarmState extends ChangeNotifier {
     });
   }
 
+  Future<void> updateInventoryItem({
+    required String id,
+    required String name,
+    required double quantity,
+    required String unit,
+    required String category,
+  }) async {
+    final index = _inventoryItems.indexWhere((i) => i.id == id);
+    if (index == -1) return;
+
+    final existing = _inventoryItems[index];
+    _inventoryItems[index] = InventoryStockItem(
+      id: id,
+      name: name.trim(),
+      quantity: quantity,
+      unit: unit.trim(),
+      category: category.trim(),
+      reorderLevel: existing.reorderLevel,
+      active: existing.active,
+      backendId: existing.backendId,
+    );
+    notifyListeners();
+
+    if (existing.backendId != null) {
+      await _write(() async {
+        await _api.put('/api/inventory-items/${existing.backendId}', {
+          'id': existing.backendId,
+          'name': name.trim(),
+          'sku': 'INV-${existing.backendId}',
+          'category': _inventoryCategory(category),
+          'unit': unit.trim(),
+          'quantityOnHand': quantity,
+          'reorderLevel': existing.reorderLevel,
+          'active': existing.active,
+          'farm': _farmRef(),
+        });
+      });
+    }
+  }
+
+  Future<void> deleteInventoryItem(String id) async {
+    final index = _inventoryItems.indexWhere((i) => i.id == id);
+    if (index == -1) return;
+
+    final existing = _inventoryItems[index];
+    _inventoryItems.removeAt(index);
+    notifyListeners();
+
+    if (existing.backendId != null) {
+      await _write(() async {
+        await _api.delete('/api/inventory-items/${existing.backendId}');
+      });
+    }
+  }
+
+  Future<void> addTask({
+    required String title,
+    required String description,
+    required String priority,
+    required DateTime? dueAt,
+  }) async {
+    final now = DateTime.now();
+    final task = FarmTaskItem(
+      id: 'temp_${now.millisecondsSinceEpoch}',
+      title: title,
+      description: description,
+      priority: priority.toUpperCase(),
+      status: 'TODO',
+      dueAt: dueAt,
+      createdAt: now,
+    );
+
+    _tasks.insert(0, task);
+    notifyListeners();
+
+    await _write(() async {
+      final response = await _api.post('/api/farm-tasks', {
+        'title': title,
+        'description': description,
+        'priority': priority.toUpperCase(),
+        'status': 'TODO',
+        'dueAt': dueAt?.toUtc().toIso8601String(),
+        'createdAt': now.toUtc().toIso8601String(),
+        'farm': _farmRef(),
+      });
+
+      final backendId = response?['id'];
+      final index = _tasks.indexWhere((t) => t.id == task.id);
+      if (index != -1 && backendId != null) {
+        _tasks[index] = FarmTaskItem(
+          id: backendId.toString(),
+          backendId: backendId,
+          title: title,
+          description: description,
+          priority: priority.toUpperCase(),
+          status: 'TODO',
+          dueAt: dueAt,
+          createdAt: now,
+        );
+      }
+    });
+  }
+
+  Future<void> updateTask(FarmTaskItem updatedTask) async {
+    final index = _tasks.indexWhere((t) => t.id == updatedTask.id);
+    if (index == -1) return;
+
+    final existing = _tasks[index];
+    _tasks[index] = FarmTaskItem(
+      id: updatedTask.id,
+      backendId: existing.backendId,
+      title: updatedTask.title,
+      description: updatedTask.description,
+      priority: updatedTask.priority,
+      status: updatedTask.status,
+      dueAt: updatedTask.dueAt,
+      createdAt: existing.createdAt,
+    );
+    _addNotification(
+      title: 'Task updated',
+      message: '${updatedTask.title} was updated.',
+    );
+    notifyListeners();
+
+    if (existing.backendId != null) {
+      await _write(() async {
+        await _api.put('/api/farm-tasks/${existing.backendId}', {
+          'id': existing.backendId,
+          'title': updatedTask.title,
+          'description': updatedTask.description,
+          'priority': updatedTask.priority,
+          'status': updatedTask.status,
+          'dueAt': updatedTask.dueAt?.toUtc().toIso8601String(),
+          'createdAt': existing.createdAt.toUtc().toIso8601String(),
+          'farm': _farmRef(),
+        });
+      });
+    }
+  }
+
+  Future<void> deleteTask(String id) async {
+    final index = _tasks.indexWhere((t) => t.id == id);
+    if (index == -1) return;
+
+    final existing = _tasks[index];
+    _tasks.removeAt(index);
+    _addNotification(
+      title: 'Task deleted',
+      message: '${existing.title} was removed.',
+    );
+    notifyListeners();
+
+    if (existing.backendId != null) {
+      await _write(() async {
+        await _api.delete('/api/farm-tasks/${existing.backendId}');
+      });
+    }
+  }
+
+  Future<void> updateTaskStatus(String id, String newStatus) async {
+    final index = _tasks.indexWhere((t) => t.id == id);
+    if (index == -1) return;
+
+    final existing = _tasks[index];
+    _tasks[index] = FarmTaskItem(
+      id: existing.id,
+      backendId: existing.backendId,
+      title: existing.title,
+      description: existing.description,
+      priority: existing.priority,
+      status: newStatus,
+      dueAt: existing.dueAt,
+      createdAt: existing.createdAt,
+    );
+    notifyListeners();
+
+    if (existing.backendId != null) {
+      await _write(() async {
+        await _api.put('/api/farm-tasks/${existing.backendId}', {
+          'id': existing.backendId,
+          'title': existing.title,
+          'description': existing.description,
+          'priority': existing.priority,
+          'status': newStatus,
+          'dueAt': existing.dueAt?.toUtc().toIso8601String(),
+          'createdAt': existing.createdAt.toUtc().toIso8601String(),
+          'farm': _farmRef(),
+        });
+      });
+    }
+  }
+
   void updateSettings(AppSettings settings) {
     _settings = settings;
     _addNotification(
@@ -721,15 +1069,14 @@ class FarmState extends ChangeNotifier {
       _api.getList('/api/cultivation-batches?size=200&sort=id,desc'),
       _api.getList('/api/customers?size=200&sort=id,asc'),
       _api.getList('/api/distribution-trips?size=200&sort=id,desc'),
-      _api.getList('/api/daily-summaries?size=200&sort=summaryDate,desc'),
+      _api.getList('/api/daily-summaries?size=400&sort=summaryDate,desc'),
       _api.getList('/api/app-notifications?size=200&sort=createdAt,desc'),
       _api.getList('/api/inventory-items?size=200&sort=id,asc'),
       _api.getList('/api/farm-tasks?size=200&sort=id,desc'),
+      _api.getList('/api/scan-events?size=100&sort=scannedAt,desc'),
     ]);
 
-    _districts
-      ..clear()
-      ..addAll(results[0].map(_demandFromJson));
+    _rebuildDistrictsFromRecords(results[0].cast<Map<String, dynamic>>());
     _species
       ..clear()
       ..addAll(results[1].map(_speciesFromJson));
@@ -754,6 +1101,42 @@ class FarmState extends ChangeNotifier {
     _tasks
       ..clear()
       ..addAll(results[8].map(_taskFromJson));
+    _scanHistory
+      ..clear()
+      ..addAll(results[9].map(_scanHistoryFromJson));
+  }
+
+  Future<void> addScanHistory({
+    required String targetCode,
+    required double confidence,
+    required String safety,
+  }) async {
+    final history = AiScanHistory(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      targetCode: targetCode,
+      confidence: confidence,
+      safety: safety,
+      scannedAt: DateTime.now(),
+    );
+
+    _scanHistory.insert(0, history);
+    if (_scanHistory.length > 50) _scanHistory.removeLast();
+    notifyListeners();
+
+    await _write(() async {
+      await _api.post('/api/scan-events', {
+        'scannedAt': DateTime.now().toUtc().toIso8601String(),
+        'scanType': 'IMAGE_INSPECTION',
+        'targetCode': targetCode,
+        'resultStatus': safety == 'Edible'
+            ? 'SUCCESS'
+            : safety == 'Toxic'
+            ? 'FAILED'
+            : 'WARNING',
+        'resultMessage': safety,
+        'farm': _farmRef(),
+      });
+    });
   }
 
   Future<void> _bootstrapStarterDataIfNeeded() async {
@@ -763,22 +1146,32 @@ class FarmState extends ChangeNotifier {
       return;
     }
 
+    var seeded = false;
+
     if (_districts.isEmpty) {
+      final now = DateTime.now();
+      // Seed three dated points per district (trending toward the current
+      // figure) so the demand forecast has real history from first launch
+      // instead of a single flat value.
       for (final entry in const [
         ('Neluwa', 95.0),
         ('Pelawatta', 77.0),
         ('Thawalama', 60.0),
       ]) {
-        await _api.post('/api/demand-records', {
-          'demandDate': _date(DateTime.now()),
-          'source': 'MANUAL',
-          'expectedQuantityKg': entry.$2,
-          'actualQuantityKg': 0,
-          'marketPrice': 0,
-          'notes': entry.$1,
-          'farm': _farmRef(),
-        });
+        for (final offset in const [(14, 0.85), (7, 0.93), (0, 1.0)]) {
+          final value = entry.$2 * offset.$2;
+          await _api.post('/api/demand-records', {
+            'demandDate': _date(now.subtract(Duration(days: offset.$1))),
+            'source': 'MANUAL',
+            'district': entry.$1,
+            'expectedQuantityKg': value,
+            'actualQuantityKg': value,
+            'marketPrice': 0,
+            'farm': _farmRef(),
+          });
+        }
       }
+      seeded = true;
     }
 
     if (_species.isEmpty) {
@@ -796,6 +1189,7 @@ class FarmState extends ChangeNotifier {
           'farm': _farmRef(),
         });
       }
+      seeded = true;
     }
 
     if (_inventoryItems.isEmpty) {
@@ -815,6 +1209,11 @@ class FarmState extends ChangeNotifier {
           'farm': _farmRef(),
         });
       }
+      seeded = true;
+    }
+
+    if (seeded) {
+      await _loadCollections();
     }
   }
 
@@ -826,8 +1225,19 @@ class FarmState extends ChangeNotifier {
     } catch (error) {
       _errorMessage = error.toString();
     } finally {
+      _pendingWriteCount = await _api.pendingWriteCount();
       notifyListeners();
     }
+  }
+
+  /// Replays any writes that were queued while the device had no
+  /// connectivity (see [BackendApi.post]/[put]/[delete]), then reloads so
+  /// the app reflects whatever made it to the server.
+  Future<void> retryPendingWrites() async {
+    await _api.retryPendingWrites();
+    _pendingWriteCount = await _api.pendingWriteCount();
+    await _loadCollections();
+    notifyListeners();
   }
 
   void _addNotification({required String title, required String message}) {
@@ -869,11 +1279,121 @@ class FarmState extends ChangeNotifier {
     };
   }
 
-  DistrictDemand _demandFromJson(Map<String, dynamic> json) {
-    return DistrictDemand(
-      backendId: _int(json['id']),
-      name: _string(json, 'notes', fallback: 'District ${json['id']}'),
-      dailyDemandKg: _double(json['expectedQuantityKg']),
+  /// Groups the raw demand-record rows by district and rebuilds
+  /// [_districts] (current value per district) alongside the per-district
+  /// history used by [_refreshDemandForecasts]. Falls back to reading the
+  /// old notes-based district name for rows written before the backend
+  /// gained a first-class `district` column.
+  void _rebuildDistrictsFromRecords(List<Map<String, dynamic>> records) {
+    _demandHistoryByDistrict.clear();
+    _demandRecordIdsByDistrict.clear();
+
+    for (final json in records) {
+      final district = _string(
+        json,
+        'district',
+        fallback: _string(json, 'notes', fallback: 'District ${json['id']}'),
+      );
+      final date =
+          DateTime.tryParse(_string(json, 'demandDate')) ?? DateTime.now();
+      final actual = _double(json['actualQuantityKg']);
+      final expected = _double(json['expectedQuantityKg']);
+      final quantity = actual > 0 ? actual : expected;
+
+      (_demandHistoryByDistrict[district] ??= []).add((
+        date: date,
+        quantity: quantity,
+      ));
+      (_demandRecordIdsByDistrict[district] ??= []).add(_int(json['id']));
+    }
+
+    for (final history in _demandHistoryByDistrict.values) {
+      history.sort((a, b) => a.date.compareTo(b.date));
+    }
+
+    _districts
+      ..clear()
+      ..addAll(
+        _demandHistoryByDistrict.entries.map((entry) {
+          final latest = entry.value.last;
+          final ids = _demandRecordIdsByDistrict[entry.key] ?? const [];
+          return DistrictDemand(
+            name: entry.key,
+            dailyDemandKg: latest.quantity,
+            backendId: ids.isNotEmpty ? ids.last : null,
+          );
+        }),
+      );
+  }
+
+  /// Calls the AI service's trend-forecasting endpoint for every district
+  /// that has demand history, using real historical data collected via
+  /// [updateDistrictDemand]. Silently skips districts if the AI service is
+  /// unreachable rather than failing the whole app.
+  /// Test-only seam: [loadFromBackend] triggers a forecast refresh without
+  /// awaiting it (an AI-service hiccup shouldn't block the rest of the app
+  /// from loading), which makes the outcome non-deterministic to assert on
+  /// directly. Tests call this instead to await completion explicitly.
+  @visibleForTesting
+  Future<void> debugRefreshDemandForecasts() => _refreshDemandForecasts();
+
+  Future<void> _refreshDemandForecasts() async {
+    var changed = false;
+    for (final entry in _demandHistoryByDistrict.entries) {
+      if (entry.value.isEmpty) continue;
+      try {
+        final forecast = await _aiApi.predictDemand(
+          entry.value
+              .map(
+                (point) => {
+                  'date': _date(point.date),
+                  'actualQuantityKg': point.quantity,
+                },
+              )
+              .toList(),
+        );
+        _demandForecasts[entry.key] = forecast;
+        changed = true;
+        unawaited(_maybeCreateDemandAlertTask(entry.key, forecast));
+      } catch (_) {
+        // AI service unreachable; leave any previously known forecast as-is.
+      }
+    }
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
+  /// Turns a strongly rising demand forecast into an actionable task, so the
+  /// reminders, AI forecasting, and task modules act as one system instead
+  /// of three disconnected features. Skipped if an open alert for the same
+  /// district already exists, so this doesn't spam a new task on every
+  /// forecast refresh.
+  Future<void> _maybeCreateDemandAlertTask(
+    String district,
+    DemandForecast forecast,
+  ) async {
+    if (forecast.trend != 'rising' || forecast.confidence == 'low') {
+      return;
+    }
+
+    final title = 'Prepare more stock for $district';
+    final alreadyOpen = _tasks.any(
+      (task) => task.title == title && task.status != 'DONE',
+    );
+    if (alreadyOpen) {
+      return;
+    }
+
+    await addTask(
+      title: title,
+      description:
+          'AI demand forecast for $district is trending up to '
+          '~${forecast.predictedKg.round()}kg/day '
+          '(${forecast.confidence} confidence). Consider increasing '
+          'harvest allocation for this district.',
+      priority: 'HIGH',
+      dueAt: DateTime.now().add(const Duration(days: 1)),
     );
   }
 
@@ -881,7 +1401,8 @@ class FarmState extends ChangeNotifier {
     return MushroomSpecies(
       backendId: _int(json['id']),
       name: _string(json, 'name', fallback: 'Mushroom'),
-      growthDays: _int(json['expectedIncubationDays']) +
+      growthDays:
+          _int(json['expectedIncubationDays']) +
           _int(json['expectedFruitingDays']),
       notes: _string(json, 'notes', fallback: 'No notes added.'),
     );
@@ -898,7 +1419,11 @@ class FarmState extends ChangeNotifier {
       district: _string(farm, 'location', fallback: _settings.defaultDistrict),
       startDate: _parseDate(_string(json, 'startDate')),
       expectedHarvestDate: _parseDate(
-        _string(json, 'expectedHarvestDate', fallback: _string(json, 'startDate')),
+        _string(
+          json,
+          'expectedHarvestDate',
+          fallback: _string(json, 'startDate'),
+        ),
       ),
       bagCount: _double(json['substrateWeightKg']).round(),
       status: _cycleStatus(_string(json, 'status'), _string(json, 'stage')),
@@ -912,7 +1437,11 @@ class FarmState extends ChangeNotifier {
       backendId: _int(json['id']),
       id: '${json['id']}',
       name: _string(json, 'name', fallback: 'Customer'),
-      district: _string(json, 'contactName', fallback: _settings.defaultDistrict),
+      district: _string(
+        json,
+        'contactName',
+        fallback: _settings.defaultDistrict,
+      ),
       contact: _string(json, 'phone', fallback: 'No contact added'),
       address: addressParts.$1,
       notes: addressParts.$2,
@@ -925,7 +1454,11 @@ class FarmState extends ChangeNotifier {
       backendId: _int(json['id']),
       id: '${json['id']}',
       shopName: _string(json, 'routeName', fallback: 'Route ${json['id']}'),
-      district: _string(json, 'driverName', fallback: _settings.defaultDistrict),
+      district: _string(
+        json,
+        'driverName',
+        fallback: _settings.defaultDistrict,
+      ),
       description: notes.$1,
       distanceKm: notes.$2,
       deliveryKg: notes.$3,
@@ -981,6 +1514,23 @@ class FarmState extends ChangeNotifier {
       dueAt: _string(json, 'dueAt').isEmpty
           ? null
           : _parseDateTime(_string(json, 'dueAt')),
+      createdAt: _string(json, 'createdAt').isEmpty
+          ? DateTime.now()
+          : _parseDateTime(_string(json, 'createdAt')),
+    );
+  }
+
+  AiScanHistory _scanHistoryFromJson(Map<String, dynamic> json) {
+    return AiScanHistory(
+      backendId: _int(json['id']),
+      id: '${json['id']}',
+      targetCode: _string(json, 'targetCode', fallback: 'Unknown'),
+      confidence:
+          0.9, // Default if not stored, as we didn't add it to JDL. We rely on resultMessage to store safety.
+      safety: _string(json, 'resultMessage', fallback: 'Unknown'),
+      scannedAt: _string(json, 'scannedAt').isEmpty
+          ? DateTime.now()
+          : _parseDateTime(_string(json, 'scannedAt')),
     );
   }
 }

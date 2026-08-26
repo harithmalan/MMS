@@ -3,12 +3,22 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../models/farm_state.dart';
+import '../services/report_export.dart';
 import '../theme/app_colors.dart';
 import '../utils/toast.dart';
 import '../widgets/glass_card.dart';
 
-class DailySummaryScreen extends StatelessWidget {
+class DailySummaryScreen extends StatefulWidget {
   const DailySummaryScreen({super.key});
+
+  @override
+  State<DailySummaryScreen> createState() => _DailySummaryScreenState();
+}
+
+class _DailySummaryScreenState extends State<DailySummaryScreen> {
+  /// null means "All months". Otherwise a `yyyy-MM` key.
+  String? _selectedMonthKey;
+  bool _sortAscending = false;
 
   Future<void> _openSummarySheet(BuildContext context) async {
     final farmState = context.read<FarmState>();
@@ -173,11 +183,51 @@ class DailySummaryScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _exportReport(BuildContext context, String format) async {
+    final farmState = context.read<FarmState>();
+    try {
+      if (format == 'pdf') {
+        await exportFarmReportPdf(farmState);
+      } else {
+        await exportFarmReportCsv(farmState);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        showAppToast(context, 'Could not export report: $error');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<FarmState>(
       builder: (context, farmState, child) {
-        final summaries = farmState.dailySummaries;
+        final allSummaries = farmState.dailySummaries;
+
+        final months = <String>{
+          for (final summary in allSummaries) _monthKey(summary.date),
+        }.toList()..sort((a, b) => b.compareTo(a));
+
+        // The selected month may no longer exist (e.g. its data was cleared
+        // elsewhere) - fall back to "All months" rather than showing an
+        // empty list with no obvious way out.
+        final selectedMonthKey =
+            _selectedMonthKey != null && months.contains(_selectedMonthKey)
+            ? _selectedMonthKey
+            : null;
+
+        final summaries =
+            (selectedMonthKey == null
+                    ? allSummaries.toList()
+                    : allSummaries
+                          .where((s) => _monthKey(s.date) == selectedMonthKey)
+                          .toList())
+              ..sort(
+                (a, b) => _sortAscending
+                    ? a.date.compareTo(b.date)
+                    : b.date.compareTo(a.date),
+              );
+
         final totalHarvest = summaries.fold<double>(
           0,
           (sum, item) => sum + item.harvestKg,
@@ -191,26 +241,74 @@ class DailySummaryScreen extends StatelessWidget {
           (sum, item) => sum + item.wasteKg,
         );
 
+        final headerActions = Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PopupMenuButton<String>(
+              onSelected: (format) => _exportReport(context, format),
+              color: AppColors.glass1,
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'csv', child: Text('Export as CSV')),
+                PopupMenuItem(value: 'pdf', child: Text('Export as PDF')),
+              ],
+              child: IgnorePointer(
+                child: OutlinedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.ios_share_rounded, size: 18),
+                  label: const Text('Export Report'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textSecondary,
+                    side: const BorderSide(color: AppColors.borderSoft),
+                  ),
+                ),
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => _openSummarySheet(context),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Add Summary'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.accentPrimary,
+                foregroundColor: AppColors.bgDeep,
+              ),
+            ),
+          ],
+        );
+
         return Column(
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: _SectionHeader(
-                    title: 'Daily Summaries',
-                    subtitle: 'Collect production data for future predictions',
-                  ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () => _openSummarySheet(context),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add Summary'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accentPrimary,
-                    foregroundColor: AppColors.bgDeep,
-                  ),
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final narrow = constraints.maxWidth < 560;
+                if (narrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _SectionHeader(
+                        title: 'Daily Summaries',
+                        subtitle:
+                            'Collect production data for future predictions',
+                      ),
+                      const SizedBox(height: 12),
+                      headerActions,
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: [
+                    const Expanded(
+                      child: _SectionHeader(
+                        title: 'Daily Summaries',
+                        subtitle:
+                            'Collect production data for future predictions',
+                      ),
+                    ),
+                    headerActions,
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 16),
             LayoutBuilder(
@@ -242,8 +340,37 @@ class DailySummaryScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 16),
-            Expanded(
-              child: ListView.separated(
+            Row(
+              children: [
+                Expanded(
+                  child: _MonthFilterDropdown(
+                    months: months,
+                    selectedMonthKey: selectedMonthKey,
+                    onChanged: (value) =>
+                        setState(() => _selectedMonthKey = value),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                _SortToggleButton(
+                  ascending: _sortAscending,
+                  onPressed: () =>
+                      setState(() => _sortAscending = !_sortAscending),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (summaries.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: Text(
+                  'No daily summaries for this month yet.',
+                  style: TextStyle(color: AppColors.textMuted),
+                ),
+              )
+            else
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 itemCount: summaries.length,
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 12),
@@ -251,10 +378,105 @@ class DailySummaryScreen extends StatelessWidget {
                   return _SummaryCard(summary: summaries[index]);
                 },
               ),
-            ),
+            const SizedBox(height: 16),
           ],
         );
       },
+    );
+  }
+}
+
+String _monthKey(DateTime date) =>
+    '${date.year}-${date.month.toString().padLeft(2, '0')}';
+
+String _monthLabel(String monthKey) {
+  const monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  final parts = monthKey.split('-');
+  final year = parts[0];
+  final month = int.parse(parts[1]);
+  return '${monthNames[month - 1]} $year';
+}
+
+class _MonthFilterDropdown extends StatelessWidget {
+  const _MonthFilterDropdown({
+    required this.months,
+    required this.selectedMonthKey,
+    required this.onChanged,
+  });
+
+  final List<String> months;
+  final String? selectedMonthKey;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: AppColors.glass3,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderSoft),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String?>(
+          value: selectedMonthKey,
+          isExpanded: true,
+          dropdownColor: AppColors.glass1,
+          icon: const Icon(
+            Icons.expand_more_rounded,
+            color: AppColors.textMuted,
+          ),
+          style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+          items: [
+            const DropdownMenuItem<String?>(
+              value: null,
+              child: Text('All months'),
+            ),
+            for (final monthKey in months)
+              DropdownMenuItem<String?>(
+                value: monthKey,
+                child: Text(_monthLabel(monthKey)),
+              ),
+          ],
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+}
+
+class _SortToggleButton extends StatelessWidget {
+  const _SortToggleButton({required this.ascending, required this.onPressed});
+
+  final bool ascending;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(
+        ascending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+        size: 18,
+      ),
+      label: Text(ascending ? 'Oldest first' : 'Newest first'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.textSecondary,
+        side: const BorderSide(color: AppColors.borderSoft),
+      ),
     );
   }
 }

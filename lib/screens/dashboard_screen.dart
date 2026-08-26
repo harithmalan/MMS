@@ -2,13 +2,14 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:provider/provider.dart';
+import '../models/farm_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/glass_card.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key, required this.onNavigate});
 
-  static const List<double> _harvestData = [198, 221, 215, 240, 228, 248, 235];
   static const List<String> _days = [
     'Mon',
     'Tue',
@@ -320,18 +321,119 @@ class _QuickActionCard extends StatelessWidget {
   }
 }
 
-class _HarvestOverviewCard extends StatelessWidget {
+class _HarvestOverviewCard extends StatefulWidget {
   const _HarvestOverviewCard();
 
   @override
+  State<_HarvestOverviewCard> createState() => _HarvestOverviewCardState();
+}
+
+class _HarvestOverviewCardState extends State<_HarvestOverviewCard> {
+  int _selectedMonth = DateTime.now().month;
+  int _selectedWeek = 1;
+
+  final List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  @override
   Widget build(BuildContext context) {
+    final summaries = context.watch<FarmState>().dailySummaries;
+
+    final startDay = (_selectedWeek - 1) * 7 + 1;
+    final currentYear = DateTime.now().year;
+
+    List<double> weekData = List.filled(7, 0.0);
+    double maxY = 100.0;
+
+    for (int i = 0; i < 7; i++) {
+      final day = startDay + i;
+      if (day > 31) break;
+
+      final summary = summaries
+          .where(
+            (s) =>
+                s.date.year == currentYear &&
+                s.date.month == _selectedMonth &&
+                s.date.day == day,
+          )
+          .firstOrNull;
+
+      final val = summary?.harvestKg ?? 0.0;
+      weekData[i] = val;
+      if (val > maxY) maxY = val;
+    }
+
+    maxY = ((maxY / 50).ceil() * 50).toDouble();
+    if (maxY < 50) maxY = 50;
+
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _SectionHeader(
             title: 'Weekly Harvest Overview',
-            subtitle: 'Yield trend across the last seven days',
+            subtitle: 'Yield trend across the selected week',
+            action: Row(
+              children: [
+                DropdownButton<int>(
+                  value: _selectedMonth,
+                  dropdownColor: AppColors.bgDeep,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                  ),
+                  underline: const SizedBox(),
+                  icon: const Icon(
+                    Icons.arrow_drop_down,
+                    color: AppColors.textSecondary,
+                  ),
+                  items: List.generate(12, (index) {
+                    return DropdownMenuItem(
+                      value: index + 1,
+                      child: Text(_months[index]),
+                    );
+                  }),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedMonth = val);
+                  },
+                ),
+                const SizedBox(width: 8),
+                DropdownButton<int>(
+                  value: _selectedWeek,
+                  dropdownColor: AppColors.bgDeep,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                  ),
+                  underline: const SizedBox(),
+                  icon: const Icon(
+                    Icons.arrow_drop_down,
+                    color: AppColors.textSecondary,
+                  ),
+                  items: List.generate(4, (index) {
+                    return DropdownMenuItem(
+                      value: index + 1,
+                      child: Text('W${index + 1}'),
+                    );
+                  }),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedWeek = val);
+                  },
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 18),
           SizedBox(
@@ -340,8 +442,8 @@ class _HarvestOverviewCard extends StatelessWidget {
               LineChartData(
                 minX: 0,
                 maxX: 6,
-                minY: 180,
-                maxY: 260,
+                minY: 0,
+                maxY: maxY,
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
@@ -363,7 +465,7 @@ class _HarvestOverviewCard extends StatelessWidget {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 34,
-                      interval: 20,
+                      interval: (maxY / 4).clamp(1.0, 1000.0).toDouble(),
                       getTitlesWidget: (value, meta) {
                         return Text(
                           value.toInt().toString(),
@@ -428,11 +530,8 @@ class _HarvestOverviewCard extends StatelessWidget {
                       ),
                     ),
                     spots: List.generate(
-                      DashboardScreen._harvestData.length,
-                      (index) => FlSpot(
-                        index.toDouble(),
-                        DashboardScreen._harvestData[index],
-                      ),
+                      weekData.length,
+                      (index) => FlSpot(index.toDouble(), weekData[index]),
                     ),
                   ),
                 ],
@@ -618,29 +717,45 @@ class _ActiveAlertsCard extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.subtitle});
+  const _SectionHeader({
+    required this.title,
+    required this.subtitle,
+    this.action,
+  });
 
   final String title;
   final String subtitle;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.outfit(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-        ),
+        if (action != null) action!,
       ],
     );
   }

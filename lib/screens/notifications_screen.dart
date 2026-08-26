@@ -36,20 +36,18 @@ class NotificationsScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Expanded(
-              child: ListView.separated(
-                itemCount: farmState.notifications.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final notification = farmState.notifications[index];
-                  return _NotificationCard(
-                    notification: notification,
-                    onTap: () =>
-                        farmState.markNotificationRead(notification.id),
-                  );
-                },
-              ),
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: farmState.notifications.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final notification = farmState.notifications[index];
+                return _NotificationCard(
+                  notification: notification,
+                  onTap: () => farmState.markNotificationRead(notification.id),
+                );
+              },
             ),
           ],
         );

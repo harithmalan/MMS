@@ -4,9 +4,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../models/farm_state.dart';
+import '../services/ai_api.dart';
 import '../theme/app_colors.dart';
 import '../utils/toast.dart';
 import '../widgets/glass_card.dart';
+
+/// Average retail pack weight used to convert a predicted-kg demand figure
+/// into a packet count for the next-day distribution recommendation.
+const double _kPacketSizeKg = 0.25;
 
 class DistributionScreen extends StatelessWidget {
   const DistributionScreen({super.key});
@@ -21,13 +26,18 @@ class DistributionScreen extends StatelessWidget {
     'Sun',
   ];
 
-  Future<void> _openShopSheet(BuildContext context) async {
+  Future<void> _openShopSheet(BuildContext context, {Shop? existing}) async {
     final farmState = context.read<FarmState>();
-    final nameController = TextEditingController();
-    final contactController = TextEditingController();
-    final addressController = TextEditingController();
-    final notesController = TextEditingController();
-    var selectedDistrict = farmState.districts.first.name;
+    final nameController = TextEditingController(text: existing?.name ?? '');
+    final contactController = TextEditingController(
+      text: existing?.contact ?? '',
+    );
+    final addressController = TextEditingController(
+      text: existing?.address ?? '',
+    );
+    final notesController = TextEditingController(text: existing?.notes ?? '');
+    var selectedDistrict = existing?.district ?? farmState.districts.first.name;
+    final isEditing = existing != null;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -41,14 +51,20 @@ class DistributionScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _SheetTitle(title: 'Add Shop'),
+                  _SheetTitle(title: isEditing ? 'Edit Shop' : 'Add Shop'),
                   const SizedBox(height: 18),
                   const _SheetLabel(label: 'Shop name'),
                   const SizedBox(height: 8),
                   _SheetField(
                     child: TextField(
                       controller: nameController,
-                      style: const TextStyle(color: AppColors.textPrimary),
+                      enabled:
+                          !isEditing, // Don't allow changing shop name easily
+                      style: TextStyle(
+                        color: isEditing
+                            ? AppColors.textMuted
+                            : AppColors.textPrimary,
+                      ),
                       decoration: const InputDecoration(
                         hintText: 'e.g. Galle Fresh Mart',
                         hintStyle: TextStyle(color: AppColors.textMuted),
@@ -120,15 +136,30 @@ class DistributionScreen extends StatelessWidget {
                       if (nameController.text.trim().isEmpty) {
                         return;
                       }
-                      farmState.addShop(
-                        name: nameController.text,
-                        district: selectedDistrict,
-                        contact: contactController.text,
-                        address: addressController.text,
-                        notes: notesController.text,
-                      );
+
+                      if (isEditing) {
+                        farmState.updateShop(
+                          Shop(
+                            id: existing.id,
+                            name: existing.name,
+                            contact: contactController.text,
+                            address: addressController.text,
+                            district: selectedDistrict,
+                            notes: notesController.text,
+                          ),
+                        );
+                        showAppToast(context, 'Shop updated.');
+                      } else {
+                        farmState.addShop(
+                          name: nameController.text,
+                          district: selectedDistrict,
+                          contact: contactController.text,
+                          address: addressController.text,
+                          notes: notesController.text,
+                        );
+                        showAppToast(context, 'Shop added.');
+                      }
                       Navigator.of(context).pop();
-                      showAppToast(context, 'Shop added.');
                     },
                   ),
                 ],
@@ -391,6 +422,13 @@ class DistributionScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (farmState.districts.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _DistributionRecommendationCard(
+                      districts: farmState.districts,
+                      forecasts: farmState.demandForecasts,
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   GlassCard(
                     child: Column(
@@ -472,6 +510,8 @@ class DistributionScreen extends StatelessWidget {
                         for (final shop in farmState.shops) ...[
                           _ShopRow(
                             shop: shop,
+                            onEdit: () =>
+                                _openShopSheet(context, existing: shop),
                             onDelete: () {
                               farmState.deleteShop(shop.id);
                               showAppToast(context, 'Shop deleted.');
@@ -692,10 +732,168 @@ class _RouteCard extends StatelessWidget {
   }
 }
 
+/// Ranks districts by predicted demand (falling back to the last manually
+/// reported figure where no AI forecast is available yet) and converts the
+/// forecast into a recommended packet count, so a farmer can see where to
+/// send tomorrow's distribution and how many packets to prepare.
+class _DistributionRecommendationCard extends StatelessWidget {
+  const _DistributionRecommendationCard({
+    required this.districts,
+    required this.forecasts,
+  });
+
+  final List<DistrictDemand> districts;
+  final Map<String, DemandForecast> forecasts;
+
+  @override
+  Widget build(BuildContext context) {
+    final ranked = [...districts]
+      ..sort((a, b) {
+        final aKg = forecasts[a.name]?.predictedKg ?? a.dailyDemandKg;
+        final bKg = forecasts[b.name]?.predictedKg ?? b.dailyDemandKg;
+        return bKg.compareTo(aKg);
+      });
+
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SectionHeader(
+            title: 'AI Recommended Distribution — Tomorrow',
+            subtitle:
+                'Predicted demand and packet quantities by district, ranked by priority',
+          ),
+          const SizedBox(height: 18),
+          for (final entry in ranked.take(5).indexed) ...[
+            _RecommendationRow(
+              rank: entry.$1 + 1,
+              district: entry.$2.name,
+              forecast: forecasts[entry.$2.name],
+              fallbackKg: entry.$2.dailyDemandKg,
+            ),
+            const SizedBox(height: 12),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RecommendationRow extends StatelessWidget {
+  const _RecommendationRow({
+    required this.rank,
+    required this.district,
+    required this.forecast,
+    required this.fallbackKg,
+  });
+
+  final int rank;
+  final String district;
+  final DemandForecast? forecast;
+  final double fallbackKg;
+
+  @override
+  Widget build(BuildContext context) {
+    final predictedKg = forecast?.predictedKg ?? fallbackKg;
+    final packets = (predictedKg / _kPacketSizeKg).round();
+    final (icon, trendColor) = switch (forecast?.trend) {
+      'rising' => (Icons.trending_up_rounded, AppColors.accentPrimary),
+      'falling' => (Icons.trending_down_rounded, const Color(0xFFF6C078)),
+      _ => (Icons.trending_flat_rounded, AppColors.textMuted),
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.glass3,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderSoft),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: const BoxDecoration(
+              color: AppColors.accentPrimary,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '$rank',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.bgDeep,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  district,
+                  style: GoogleFonts.outfit(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 13, color: trendColor),
+                    const SizedBox(width: 4),
+                    Text(
+                      forecast == null
+                          ? 'Gathering data'
+                          : '${forecast!.confidence} confidence',
+                      style: TextStyle(fontSize: 11, color: trendColor),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '$packets packets',
+                style: GoogleFonts.outfit(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${predictedKg.round()}kg',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ShopRow extends StatelessWidget {
-  const _ShopRow({required this.shop, required this.onDelete});
+  const _ShopRow({
+    required this.shop,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final Shop shop;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -742,11 +940,58 @@ class _ShopRow extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            onPressed: onDelete,
-            icon: const Icon(Icons.delete_outline_rounded),
-            color: const Color(0xFFF6C078),
-            tooltip: 'Delete shop',
+          PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.more_vert_rounded,
+              color: AppColors.textSecondary,
+              size: 20,
+            ),
+            padding: EdgeInsets.zero,
+            splashRadius: 20,
+            color: AppColors.bgPanel,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            onSelected: (value) {
+              if (value == 'edit') onEdit();
+              if (value == 'delete') onDelete();
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.edit_rounded,
+                      size: 18,
+                      color: AppColors.textPrimary,
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'Edit Shop',
+                      style: TextStyle(color: AppColors.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: Color(0xFFF6C078),
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'Delete Shop',
+                      style: TextStyle(color: Color(0xFFF6C078)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),

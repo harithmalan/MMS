@@ -396,6 +396,7 @@ entity SalesOrderLine {
 entity DemandRecord {
   demandDate LocalDate required
   source DemandSource required
+  district String maxlength(120)
   expectedQuantityKg BigDecimal min(0)
   actualQuantityKg BigDecimal min(0)
   marketPrice BigDecimal min(0)

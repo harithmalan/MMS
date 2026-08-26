@@ -27,7 +27,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final query = _searchController.text.trim().toLowerCase();
 
     return source.where((item) {
-      final matchesQuery = query.isEmpty || item.name.toLowerCase().contains(query);
+      final matchesQuery =
+          query.isEmpty || item.name.toLowerCase().contains(query);
       final matchesFilter = switch (_activeFilter) {
         'In Stock' => item.status == _InventoryStatus.ok,
         'Low Stock' => item.status == _InventoryStatus.low,
@@ -38,13 +39,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
     }).toList();
   }
 
-  Future<void> _openAddItemSheet() async {
-    final nameController = TextEditingController();
-    final quantityController = TextEditingController();
-    final unitController = TextEditingController();
-    final categoryController = TextEditingController();
+  Future<void> _openItemSheet({_InventoryItem? item}) async {
+    final isEdit = item != null;
+    final nameController = TextEditingController(text: item?.name ?? '');
+    final quantityController = TextEditingController(
+      text: item?.quantity ?? '',
+    );
+    final unitController = TextEditingController(text: item?.unit ?? '');
+    final categoryController = TextEditingController(
+      text: item?.category ?? '',
+    );
 
-    final createdItem = await showModalBottomSheet<_InventoryItem>(
+    final resultItem = await showModalBottomSheet<_InventoryItem>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -63,7 +69,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Add Inventory Item',
+                  isEdit ? 'Edit Inventory Item' : 'Add Inventory Item',
                   style: GoogleFonts.outfit(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -90,7 +96,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 _SheetField(
                   child: TextField(
                     controller: quantityController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     style: const TextStyle(color: AppColors.textPrimary),
                     decoration: const InputDecoration(
                       hintText: 'e.g. 24',
@@ -149,9 +157,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
                       child: ElevatedButton(
                         onPressed: () {
                           final trimmedName = nameController.text.trim();
-                          final trimmedQuantity = quantityController.text.trim();
+                          final trimmedQuantity = quantityController.text
+                              .trim();
                           final trimmedUnit = unitController.text.trim();
-                          final trimmedCategory = categoryController.text.trim();
+                          final trimmedCategory = categoryController.text
+                              .trim();
 
                           if (trimmedName.isEmpty ||
                               trimmedQuantity.isEmpty ||
@@ -161,6 +171,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
                           Navigator.of(context).pop(
                             _InventoryItem(
+                              id: isEdit ? item.id : '',
                               name: trimmedName,
                               quantity: trimmedQuantity,
                               unit: trimmedUnit,
@@ -192,17 +203,27 @@ class _InventoryScreenState extends State<InventoryScreen> {
       },
     );
 
-    if (!mounted || createdItem == null) {
+    if (!mounted || resultItem == null) {
       return;
     }
 
-    final quantity = double.tryParse(createdItem.quantity) ?? 0;
-    context.read<FarmState>().addInventoryItem(
-      name: createdItem.name,
-      quantity: quantity,
-      unit: createdItem.unit,
-      category: createdItem.category,
-    );
+    final quantity = double.tryParse(resultItem.quantity) ?? 0;
+    if (isEdit) {
+      context.read<FarmState>().updateInventoryItem(
+        id: resultItem.id,
+        name: resultItem.name,
+        quantity: quantity,
+        unit: resultItem.unit,
+        category: resultItem.category,
+      );
+    } else {
+      context.read<FarmState>().addInventoryItem(
+        name: resultItem.name,
+        quantity: quantity,
+        unit: resultItem.unit,
+        category: resultItem.category,
+      );
+    }
 
     setState(() {
       _activeFilter = 'All';
@@ -219,7 +240,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width >= 1120 ? 3 : width >= 720 ? 2 : 1;
+        final columns = width >= 1120
+            ? 3
+            : width >= 720
+            ? 2
+            : 1;
         final toolbarStacked = width < 920;
 
         return Stack(
@@ -238,22 +263,25 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
-                            children: ['All', 'In Stock', 'Low Stock', 'Critical']
-                                .map(
-                                  (filter) => Padding(
-                                    padding: const EdgeInsets.only(right: 10),
-                                    child: _FilterChip(
-                                      label: filter,
-                                      isActive: _activeFilter == filter,
-                                      onTap: () {
-                                        setState(() {
-                                          _activeFilter = filter;
-                                        });
-                                      },
-                                    ),
-                                  ),
-                                )
-                                .toList(),
+                            children:
+                                ['All', 'In Stock', 'Low Stock', 'Critical']
+                                    .map(
+                                      (filter) => Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 10,
+                                        ),
+                                        child: _FilterChip(
+                                          label: filter,
+                                          isActive: _activeFilter == filter,
+                                          onTap: () {
+                                            setState(() {
+                                              _activeFilter = filter;
+                                            });
+                                          },
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
                           ),
                         ),
                       ),
@@ -273,42 +301,56 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
-                            children: ['All', 'In Stock', 'Low Stock', 'Critical']
-                                .map(
-                                  (filter) => Padding(
-                                    padding: const EdgeInsets.only(right: 10),
-                                    child: _FilterChip(
-                                      label: filter,
-                                      isActive: _activeFilter == filter,
-                                      onTap: () {
-                                        setState(() {
-                                          _activeFilter = filter;
-                                        });
-                                      },
-                                    ),
-                                  ),
-                                )
-                                .toList(),
+                            children:
+                                ['All', 'In Stock', 'Low Stock', 'Critical']
+                                    .map(
+                                      (filter) => Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 10,
+                                        ),
+                                        child: _FilterChip(
+                                          label: filter,
+                                          isActive: _activeFilter == filter,
+                                          onTap: () {
+                                            setState(() {
+                                              _activeFilter = filter;
+                                            });
+                                          },
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
                           ),
                         ),
                       ),
                     ],
                   ),
                 const SizedBox(height: 16),
-                Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.only(bottom: 96),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: columns == 1 ? 2.0 : columns == 2 ? 1.35 : 1.05,
-                    ),
-                    itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      return _InventoryCard(item: items[index]);
-                    },
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 24),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: columns == 1
+                        ? 2.0
+                        : columns == 2
+                        ? 1.35
+                        : 1.05,
                   ),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return _InventoryCard(
+                      item: item,
+                      onEdit: () => _openItemSheet(item: item),
+                      onDelete: () {
+                        context.read<FarmState>().deleteInventoryItem(item.id);
+                      },
+                    );
+                  },
                 ),
               ],
             ),
@@ -316,7 +358,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               right: 0,
               bottom: 0,
               child: FloatingActionButton(
-                onPressed: _openAddItemSheet,
+                onPressed: () => _openItemSheet(),
                 backgroundColor: AppColors.accentPrimary,
                 foregroundColor: AppColors.bgDeep,
                 child: const Icon(Icons.add_rounded),
@@ -350,12 +392,13 @@ class _InventorySearchField extends StatelessWidget {
       child: TextField(
         controller: controller,
         onChanged: onChanged,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 14,
-        ),
+        style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
         decoration: const InputDecoration(
-          icon: Icon(Icons.search_rounded, color: AppColors.textMuted, size: 20),
+          icon: Icon(
+            Icons.search_rounded,
+            color: AppColors.textMuted,
+            size: 20,
+          ),
           hintText: 'Search inventory',
           hintStyle: TextStyle(color: AppColors.textMuted),
           border: InputBorder.none,
@@ -405,9 +448,11 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _InventoryCard extends StatelessWidget {
-  const _InventoryCard({required this.item});
+  const _InventoryCard({required this.item, this.onEdit, this.onDelete});
 
   final _InventoryItem item;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -429,11 +474,18 @@ class _InventoryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.borderSoft),
                 ),
-                child: Icon(item.icon, color: AppColors.accentPrimary, size: 22),
+                child: Icon(
+                  item.icon,
+                  color: AppColors.accentPrimary,
+                  size: 22,
+                ),
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: statusStyle.background,
                   borderRadius: BorderRadius.circular(999),
@@ -447,6 +499,60 @@ class _InventoryCard extends StatelessWidget {
                     color: statusStyle.foreground,
                   ),
                 ),
+              ),
+              const SizedBox(width: 4),
+              PopupMenuButton<String>(
+                icon: const Icon(
+                  Icons.more_vert_rounded,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+                padding: EdgeInsets.zero,
+                splashRadius: 20,
+                color: AppColors.bgPanel,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                onSelected: (value) {
+                  if (value == 'edit') onEdit?.call();
+                  if (value == 'delete') onDelete?.call();
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.edit_rounded,
+                          size: 18,
+                          color: AppColors.textPrimary,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Edit',
+                          style: TextStyle(color: AppColors.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: Colors.redAccent,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Delete',
+                          style: TextStyle(color: Colors.redAccent),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -462,10 +568,7 @@ class _InventoryCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             item.unit.toUpperCase(),
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textMuted,
-            ),
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
           ),
           const SizedBox(height: 14),
           Row(
@@ -538,7 +641,10 @@ class _InventoryCard extends StatelessWidget {
                   onPressed: () {},
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.accentPrimary,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -644,6 +750,7 @@ enum _InventoryStatus { ok, low, critical }
 
 class _InventoryItem {
   const _InventoryItem({
+    required this.id,
     required this.name,
     required this.quantity,
     required this.unit,
@@ -654,6 +761,7 @@ class _InventoryItem {
     required this.icon,
   });
 
+  final String id;
   final String name;
   final String quantity;
   final String unit;
@@ -670,10 +778,11 @@ _InventoryItem _fromBackendItem(InventoryStockItem item) {
   final status = item.quantity <= reorderLevel * 0.5
       ? _InventoryStatus.critical
       : item.quantity <= reorderLevel
-          ? _InventoryStatus.low
-          : _InventoryStatus.ok;
+      ? _InventoryStatus.low
+      : _InventoryStatus.ok;
 
   return _InventoryItem(
+    id: item.id,
     name: item.name,
     quantity: item.quantity.toStringAsFixed(
       item.quantity.truncateToDouble() == item.quantity ? 0 : 1,

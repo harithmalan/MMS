@@ -35,6 +35,10 @@ public class DemandRecord implements Serializable {
     @Column(name = "source", nullable = false)
     private DemandSource source;
 
+    @Size(max = 120)
+    @Column(name = "district", length = 120)
+    private String district;
+
     @DecimalMin(value = "0")
     @Column(name = "expected_quantity_kg", precision = 21, scale = 2)
     private BigDecimal expectedQuantityKg;
@@ -97,6 +101,19 @@ public class DemandRecord implements Serializable {
 
     public void setSource(DemandSource source) {
         this.source = source;
+    }
+
+    public String getDistrict() {
+        return this.district;
+    }
+
+    public DemandRecord district(String district) {
+        this.setDistrict(district);
+        return this;
+    }
+
+    public void setDistrict(String district) {
+        this.district = district;
     }
 
     public BigDecimal getExpectedQuantityKg() {
@@ -203,6 +220,7 @@ public class DemandRecord implements Serializable {
             "id=" + getId() +
             ", demandDate='" + getDemandDate() + "'" +
             ", source='" + getSource() + "'" +
+            ", district='" + getDistrict() + "'" +
             ", expectedQuantityKg=" + getExpectedQuantityKg() +
             ", actualQuantityKg=" + getActualQuantityKg() +
             ", marketPrice=" + getMarketPrice() +

@@ -1,4 +1,4 @@
-﻿from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify
 from flask_cors import CORS
 import tensorflow as tf
 import numpy as np, json
@@ -13,8 +13,13 @@ with open("class_indices.json") as f:
     class_map = json.load(f)
 
 # Thresholds
-NOT_MUSHROOM_THRESHOLD   = 0.30   # below 30% -> likely not a mushroom
-LOW_CONFIDENCE_THRESHOLD = 0.50   # below 50% -> too uncertain to identify
+NOT_MUSHROOM_THRESHOLD   = 0.50   # below 50% -> likely not a mushroom
+LOW_CONFIDENCE_THRESHOLD = 0.75   # below 75% -> too uncertain to identify
+
+# Variance-of-Laplacian sharpness score (Pech-Pacheco et al.). Set low and
+# permissive so only genuinely blurred/blank/out-of-focus shots are rejected;
+# tune upward once real farm photos are available to calibrate against.
+MIN_SHARPNESS_VARIANCE = 15.0
 
 # Genus-level safety defaults
 GENUS_SAFETY = {
@@ -45,6 +50,20 @@ MUSHROOM_INFO = {
 
 IMG_SIZE = (224, 224)
 
+def _sharpness_variance(rgb_image):
+    """Variance of the discrete Laplacian - a standard blur-detection score.
+    Sharp, in-focus images have strong edges and high variance; blurry or
+    blank images are smooth and score close to zero."""
+    gray = np.array(rgb_image.convert("L"), dtype=np.float64)
+    h, w = gray.shape
+    padded = np.pad(gray, 1, mode="edge")
+    laplacian = (
+        padded[0:h, 1:w + 1] + padded[2:h + 2, 1:w + 1] +
+        padded[1:h + 1, 0:w] + padded[1:h + 1, 2:w + 2] -
+        4 * padded[1:h + 1, 1:w + 1]
+    )
+    return float(laplacian.var())
+
 @app.route("/scan", methods=["POST"])
 def scan():
     if "image" not in request.files:
@@ -52,6 +71,14 @@ def scan():
 
     img_bytes = request.files["image"].read()
     img = Image.open(io.BytesIO(img_bytes)).convert("RGB").resize(IMG_SIZE)
+
+    if _sharpness_variance(img) < MIN_SHARPNESS_VARIANCE:
+        return jsonify({
+            "status": "low_quality",
+            "confidence": 0,
+            "message": "This photo looks blurry or out of focus. Hold the camera steady, make sure the mushroom is well lit and in focus, then try again.",
+        })
+
     arr = np.expand_dims(np.array(img) / 255.0, axis=0)
 
     preds = model.predict(arr)[0]
@@ -105,6 +132,84 @@ def scan():
         "season": info.get("season", "Unknown"),
         "warning": warning,
     })
+
+def compute_demand_forecast(history):
+    """Pure forecast computation, kept separate from the Flask route so it
+    can be unit tested without a request context."""
+    points = []
+    for entry in history:
+        quantity = entry.get("actualQuantityKg")
+        if quantity in (None, 0):
+            quantity = entry.get("expectedQuantityKg")
+        date = entry.get("date")
+        if quantity is None or date is None:
+            continue
+        try:
+            points.append((date, float(quantity)))
+        except (TypeError, ValueError):
+            continue
+
+    points.sort(key=lambda item: item[0])
+    quantities = [q for _, q in points]
+    n = len(quantities)
+
+    if n == 0:
+        return {
+            "predicted_kg": 0,
+            "trend": "unknown",
+            "confidence": "low",
+            "data_points_used": 0,
+            "message": "No demand history available yet for this district.",
+        }
+
+    if n == 1:
+        return {
+            "predicted_kg": round(quantities[0], 2),
+            "trend": "stable",
+            "confidence": "low",
+            "data_points_used": 1,
+            "message": "Only one data point on record; prediction is a carry-forward estimate.",
+        }
+
+    x = np.arange(n, dtype=float)
+    y = np.array(quantities, dtype=float)
+    slope, intercept = np.polyfit(x, y, 1)
+    regression_forecast = slope * n + intercept
+
+    window = y[-5:]
+    weights = np.arange(1, len(window) + 1, dtype=float)
+    moving_average = float(np.average(window, weights=weights))
+
+    predicted = 0.6 * regression_forecast + 0.4 * moving_average
+    predicted = max(0.0, predicted)
+
+    mean_y = float(np.mean(y))
+    slope_ratio = slope / mean_y if mean_y > 0 else 0
+    if slope_ratio > 0.03:
+        trend = "rising"
+    elif slope_ratio < -0.03:
+        trend = "falling"
+    else:
+        trend = "stable"
+
+    if n < 3:
+        confidence = "low"
+    elif n < 7:
+        confidence = "medium"
+    else:
+        confidence = "high"
+
+    return {
+        "predicted_kg": round(predicted, 2),
+        "trend": trend,
+        "confidence": confidence,
+        "data_points_used": n,
+    }
+
+@app.route("/predict-demand", methods=["POST"])
+def predict_demand():
+    body = request.get_json(silent=True) or {}
+    return jsonify(compute_demand_forecast(body.get("history", [])))
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5001, debug=True)

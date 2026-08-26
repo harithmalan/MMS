@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../models/farm_state.dart';
+import '../services/ai_api.dart';
 import '../theme/app_colors.dart';
 import '../utils/toast.dart';
 import '../widgets/glass_card.dart';
@@ -21,10 +22,17 @@ class DemandScreen extends StatelessWidget {
     'Sun',
   ];
 
-  Future<void> _openAddDistrictSheet(BuildContext context) async {
-    final nameController = TextEditingController();
-    final demandController = TextEditingController();
+  Future<void> _openDistrictSheet(
+    BuildContext context, {
+    String? existingName,
+    double? existingDemand,
+  }) async {
+    final nameController = TextEditingController(text: existingName ?? '');
+    final demandController = TextEditingController(
+      text: existingDemand?.toString() ?? '',
+    );
     final farmState = context.read<FarmState>();
+    final isEditing = existingName != null;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -45,7 +53,7 @@ class DemandScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Add District',
+                  isEditing ? 'Edit District' : 'Add District',
                   style: GoogleFonts.outfit(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -58,7 +66,13 @@ class DemandScreen extends StatelessWidget {
                 _SheetField(
                   child: TextField(
                     controller: nameController,
-                    style: const TextStyle(color: AppColors.textPrimary),
+                    enabled:
+                        !isEditing, // Do not allow changing name for an existing district
+                    style: TextStyle(
+                      color: isEditing
+                          ? AppColors.textMuted
+                          : AppColors.textPrimary,
+                    ),
                     decoration: const InputDecoration(
                       hintText: 'Enter district name',
                       hintStyle: TextStyle(color: AppColors.textMuted),
@@ -109,15 +123,24 @@ class DemandScreen extends StatelessWidget {
                             return;
                           }
 
-                          farmState.addDistrict(nameController.text, demand);
+                          if (isEditing) {
+                            farmState.updateDistrictDemand(
+                              existingName,
+                              demand,
+                            );
+                            showAppToast(context, 'District updated.');
+                          } else {
+                            farmState.addDistrict(nameController.text, demand);
+                            showAppToast(context, 'District added.');
+                          }
                           Navigator.of(context).pop();
-                          showAppToast(context, 'District added.');
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.accentPrimary,
                           foregroundColor: AppColors.bgDeep,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
+
                         child: const Text('Save'),
                       ),
                     ),
@@ -313,7 +336,7 @@ class DemandScreen extends StatelessWidget {
                               ),
                             ),
                             ElevatedButton.icon(
-                              onPressed: () => _openAddDistrictSheet(context),
+                              onPressed: () => _openDistrictSheet(context),
                               icon: const Icon(Icons.add_rounded, size: 18),
                               label: const Text('Add District'),
                               style: ElevatedButton.styleFrom(
@@ -334,6 +357,14 @@ class DemandScreen extends StatelessWidget {
                                         sortedDistricts.first.dailyDemandKg)
                                     .clamp(0.08, 1),
                             level: _demandLevel(entry.$2.dailyDemandKg),
+                            forecast: farmState.demandForecasts[entry.$2.name],
+                            onEdit: () {
+                              _openDistrictSheet(
+                                context,
+                                existingName: entry.$2.name,
+                                existingDemand: entry.$2.dailyDemandKg,
+                              );
+                            },
                             onDelete: farmState.districts.length <= 1
                                 ? null
                                 : () {
@@ -497,7 +528,9 @@ class _DistrictRow extends StatelessWidget {
     required this.amount,
     required this.value,
     required this.level,
+    required this.onEdit,
     required this.onDelete,
+    this.forecast,
   });
 
   final int rank;
@@ -505,7 +538,9 @@ class _DistrictRow extends StatelessWidget {
   final String amount;
   final double value;
   final _DemandLevel level;
+  final VoidCallback onEdit;
   final VoidCallback? onDelete;
+  final DemandForecast? forecast;
 
   @override
   Widget build(BuildContext context) {
@@ -515,80 +550,164 @@ class _DistrictRow extends StatelessWidget {
       _DemandLevel.low => const Color(0xFF5E8A76),
     };
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 28,
-          height: 28,
-          decoration: const BoxDecoration(
-            color: AppColors.accentPrimary,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            '$rank',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.bgDeep,
+        Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: const BoxDecoration(
+                color: AppColors.accentPrimary,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '$rank',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.bgDeep,
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 92,
-          child: Text(
-            district,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 92,
+              child: Text(
+                district,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Container(
-            height: 8,
-            decoration: BoxDecoration(
-              color: AppColors.glass3,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: value,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: barColor,
-                    borderRadius: BorderRadius.circular(999),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  color: AppColors.glass3,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: value,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: barColor,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 44,
-          child: Text(
-            amount,
-            textAlign: TextAlign.right,
-            style: GoogleFonts.outfit(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 44,
+              child: Text(
+                amount,
+                textAlign: TextAlign.right,
+                style: GoogleFonts.outfit(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
             ),
-          ),
+            PopupMenuButton<String>(
+              icon: const Icon(
+                Icons.more_vert_rounded,
+                color: AppColors.textSecondary,
+                size: 20,
+              ),
+              padding: EdgeInsets.zero,
+              splashRadius: 20,
+              color: AppColors.bgPanel,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              onSelected: (value) {
+                if (value == 'edit') onEdit();
+                if (value == 'delete' && onDelete != null) onDelete!();
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.edit_rounded,
+                        size: 18,
+                        color: AppColors.textPrimary,
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Edit Demand',
+                        style: TextStyle(color: AppColors.textPrimary),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onDelete != null)
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: Color(0xFFF6C078),
+                        ),
+                        SizedBox(width: 10),
+                        Text(
+                          'Delete District',
+                          style: TextStyle(color: Color(0xFFF6C078)),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
-        const SizedBox(width: 6),
-        IconButton(
-          onPressed: onDelete,
-          icon: const Icon(Icons.delete_outline_rounded),
-          color: onDelete == null
-              ? AppColors.textMuted
-              : const Color(0xFFF6C078),
-          tooltip: 'Delete district',
+        if (forecast != null) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 40),
+            child: _ForecastBadge(forecast: forecast!),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ForecastBadge extends StatelessWidget {
+  const _ForecastBadge({required this.forecast});
+
+  final DemandForecast forecast;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = switch (forecast.trend) {
+      'rising' => (Icons.trending_up_rounded, AppColors.accentPrimary),
+      'falling' => (Icons.trending_down_rounded, const Color(0xFFF6C078)),
+      _ => (Icons.trending_flat_rounded, AppColors.textMuted),
+    };
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(
+          'AI forecast: ${forecast.predictedKg.round()}kg (${forecast.confidence} confidence)',
+          style: TextStyle(fontSize: 11, color: color),
         ),
       ],
     );

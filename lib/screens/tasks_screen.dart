@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:provider/provider.dart';
+import '../models/farm_state.dart';
 import '../theme/app_colors.dart';
+import '../utils/notifications.dart';
 import '../utils/toast.dart';
 import '../widgets/glass_card.dart';
 
@@ -15,74 +18,50 @@ class TasksScreen extends StatefulWidget {
 class _TasksScreenState extends State<TasksScreen> {
   String _activeFilter = 'All';
 
-  final List<_TaskItem> _tasks = [
-    _TaskItem(
-      name: 'Water all substrate bags',
-      detail: '4 subtasks',
-      dueText: '08:00 AM',
-      status: _TaskStatus.pending,
-      priorityColor: AppColors.accentPrimary,
-    ),
-    _TaskItem(
-      name: 'Check ventilation & humidity',
-      detail: '2 subtasks',
-      dueText: 'Yesterday 06:00 PM',
-      status: _TaskStatus.overdue,
-      priorityColor: const Color(0xFFF6C078),
-    ),
-    _TaskItem(
-      name: 'Harvest Oyster mushrooms Bay A3',
-      detail: 'Bay A3 ready for morning collection',
-      dueText: '10:00 AM',
-      status: _TaskStatus.pending,
-      priorityColor: AppColors.accentMid,
-    ),
-    _TaskItem(
-      name: 'Apply fertilizer to Shiitake logs',
-      detail: 'Nutrition cycle completed for row C',
-      dueText: 'Completed 09:15 AM',
-      status: _TaskStatus.done,
-      priorityColor: AppColors.accentPrimary,
-    ),
-    _TaskItem(
-      name: 'Prepare shipping batch for Neluwa',
-      detail: 'Label crates and chill before dispatch',
-      dueText: '02:00 PM',
-      status: _TaskStatus.pending,
-      priorityColor: const Color(0xFF7BECAE),
-    ),
-  ];
-
-  List<_TaskItem> get _filteredTasks {
+  List<FarmTaskItem> get _filteredTasks {
+    final tasks = context.watch<FarmState>().tasks;
     switch (_activeFilter) {
       case 'Pending':
-        return _tasks.where((task) => task.status == _TaskStatus.pending).toList();
+        return tasks.where((task) => task.status != 'DONE').toList();
       case 'Done':
-        return _tasks.where((task) => task.status == _TaskStatus.done).toList();
+        return tasks.where((task) => task.status == 'DONE').toList();
       case 'Overdue':
-        return _tasks.where((task) => task.status == _TaskStatus.overdue).toList();
+        return tasks
+            .where(
+              (task) =>
+                  task.dueAt != null &&
+                  task.dueAt!.isBefore(DateTime.now()) &&
+                  task.status != 'DONE',
+            )
+            .toList();
       case 'All':
       default:
-        return _tasks;
+        return tasks;
     }
   }
 
-  Future<void> _openAddTaskSheet() async {
-    final nameController = TextEditingController();
-    final notesController = TextEditingController();
-    DateTime? selectedDate;
-    String selectedPriority = 'Medium';
+  Future<void> _openTaskSheet({FarmTaskItem? existing}) async {
+    final nameController = TextEditingController(text: existing?.title ?? '');
+    final notesController = TextEditingController(
+      text: existing?.description ?? '',
+    );
+    DateTime? selectedDate = existing?.dueAt;
+    TimeOfDay? selectedTime = existing?.dueAt != null
+        ? TimeOfDay.fromDateTime(existing!.dueAt!)
+        : null;
+    String selectedPriority = existing?.priority ?? 'Medium';
+    final isEditing = existing != null;
 
-    final createdTask = await showModalBottomSheet<_TaskItem>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            Future<void> pickDate() async {
+            Future<void> pickDateTime() async {
               final now = DateTime.now();
-              final picked = await showDatePicker(
+              final pickedDate = await showDatePicker(
                 context: context,
                 initialDate: selectedDate ?? now,
                 firstDate: DateTime(now.year - 1),
@@ -91,19 +70,39 @@ class _TasksScreenState extends State<TasksScreen> {
                   return Theme(
                     data: Theme.of(context).copyWith(
                       colorScheme: Theme.of(context).colorScheme.copyWith(
-                            primary: AppColors.accentPrimary,
-                            surface: AppColors.bgSurface,
-                          ),
+                        primary: AppColors.accentPrimary,
+                        surface: AppColors.bgSurface,
+                      ),
                     ),
                     child: child!,
                   );
                 },
               );
 
-              if (picked != null) {
-                setSheetState(() {
-                  selectedDate = picked;
-                });
+              if (pickedDate != null) {
+                if (!context.mounted) return;
+                final pickedTime = await showTimePicker(
+                  context: context,
+                  initialTime: selectedTime ?? TimeOfDay.now(),
+                  builder: (context, child) {
+                    return Theme(
+                      data: Theme.of(context).copyWith(
+                        colorScheme: Theme.of(context).colorScheme.copyWith(
+                          primary: AppColors.accentPrimary,
+                          surface: AppColors.bgSurface,
+                        ),
+                      ),
+                      child: child!,
+                    );
+                  },
+                );
+
+                if (pickedTime != null) {
+                  setSheetState(() {
+                    selectedDate = pickedDate;
+                    selectedTime = pickedTime;
+                  });
+                }
               }
             }
 
@@ -121,7 +120,7 @@ class _TasksScreenState extends State<TasksScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Add New Task',
+                      isEditing ? 'Edit Task' : 'Add New Task',
                       style: GoogleFonts.outfit(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -143,11 +142,11 @@ class _TasksScreenState extends State<TasksScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    _SheetLabel(label: 'Due date'),
+                    _SheetLabel(label: 'Due date & time'),
                     const SizedBox(height: 8),
                     _SheetField(
                       child: InkWell(
-                        onTap: pickDate,
+                        onTap: pickDateTime,
                         borderRadius: BorderRadius.circular(14),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -160,9 +159,9 @@ class _TasksScreenState extends State<TasksScreen> {
                               ),
                               const SizedBox(width: 10),
                               Text(
-                                selectedDate == null
-                                    ? 'Select a due date'
-                                    : _formatDate(selectedDate!),
+                                selectedDate == null || selectedTime == null
+                                    ? 'Select a due date & time'
+                                    : '${_formatDate(selectedDate!)} ${selectedTime!.format(context)}',
                                 style: TextStyle(
                                   color: selectedDate == null
                                       ? AppColors.textMuted
@@ -185,8 +184,14 @@ class _TasksScreenState extends State<TasksScreen> {
                           style: const TextStyle(color: AppColors.textPrimary),
                           isExpanded: true,
                           items: const [
-                            DropdownMenuItem(value: 'High', child: Text('High')),
-                            DropdownMenuItem(value: 'Medium', child: Text('Medium')),
+                            DropdownMenuItem(
+                              value: 'High',
+                              child: Text('High'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Medium',
+                              child: Text('Medium'),
+                            ),
                             DropdownMenuItem(value: 'Low', child: Text('Low')),
                           ],
                           onChanged: (value) {
@@ -223,7 +228,9 @@ class _TasksScreenState extends State<TasksScreen> {
                             onPressed: () => Navigator.of(context).pop(),
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              side: const BorderSide(color: AppColors.borderSoft),
+                              side: const BorderSide(
+                                color: AppColors.borderSoft,
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
@@ -241,19 +248,55 @@ class _TasksScreenState extends State<TasksScreen> {
                                 return;
                               }
 
-                              Navigator.of(context).pop(
-                                _TaskItem(
-                                  name: trimmedName,
-                                  detail: notesController.text.trim().isEmpty
-                                      ? '$selectedPriority priority task'
+                              DateTime? finalDue;
+                              if (selectedDate != null &&
+                                  selectedTime != null) {
+                                finalDue = DateTime(
+                                  selectedDate!.year,
+                                  selectedDate!.month,
+                                  selectedDate!.day,
+                                  selectedTime!.hour,
+                                  selectedTime!.minute,
+                                );
+                              }
+
+                              if (isEditing) {
+                                context.read<FarmState>().updateTask(
+                                  FarmTaskItem(
+                                    id: existing.id,
+                                    title: trimmedName,
+                                    description: notesController.text.trim(),
+                                    priority: selectedPriority,
+                                    status: existing.status,
+                                    dueAt: finalDue,
+                                    createdAt: existing.createdAt,
+                                  ),
+                                );
+                              } else {
+                                context.read<FarmState>().addTask(
+                                  title: trimmedName,
+                                  description: notesController.text.trim(),
+                                  priority: selectedPriority,
+                                  dueAt: finalDue,
+                                );
+                              }
+
+                              if (!isEditing &&
+                                  finalDue != null &&
+                                  finalDue.isAfter(DateTime.now())) {
+                                LocalNotificationService.scheduleNotification(
+                                  id:
+                                      DateTime.now().millisecondsSinceEpoch %
+                                      1000000000,
+                                  title: 'Upcoming Task: $trimmedName',
+                                  body: notesController.text.trim().isEmpty
+                                      ? 'Check your tasks for details.'
                                       : notesController.text.trim(),
-                                  dueText: selectedDate == null
-                                      ? 'No due date set'
-                                      : _formatDate(selectedDate!),
-                                  status: _TaskStatus.pending,
-                                  priorityColor: _priorityColor(selectedPriority),
-                                ),
-                              );
+                                  scheduledDate: finalDue,
+                                );
+                              }
+
+                              Navigator.of(context).pop();
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.accentPrimary,
@@ -276,42 +319,20 @@ class _TasksScreenState extends State<TasksScreen> {
         );
       },
     );
-
-    if (!mounted || createdTask == null) {
-      return;
-    }
-
-    setState(() {
-      _tasks.insert(0, createdTask);
-      _activeFilter = 'All';
-    });
   }
 
-  void _toggleTask(_TaskItem task) {
-    final index = _tasks.indexOf(task);
-    if (index == -1) {
-      return;
-    }
+  void _toggleTask(FarmTaskItem task) {
+    final updatedStatus = task.status == 'DONE' ? 'TODO' : 'DONE';
+    context.read<FarmState>().updateTaskStatus(task.id, updatedStatus);
 
-    final updatedStatus =
-        task.status == _TaskStatus.done ? _TaskStatus.pending : _TaskStatus.done;
-    final updatedDueText =
-        updatedStatus == _TaskStatus.done ? 'Completed 09:15 AM' : task.originalDueText;
-
-    setState(() {
-      _tasks[index] = task.copyWith(
-        status: updatedStatus,
-        dueText: updatedDueText,
-      );
-    });
-
-    if (updatedStatus == _TaskStatus.done) {
+    if (updatedStatus == 'DONE') {
       showAppToast(context, 'Task marked as complete!');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final farmState = context.watch<FarmState>();
     final tasks = _filteredTasks;
 
     return Column(
@@ -348,30 +369,43 @@ class _TasksScreenState extends State<TasksScreen> {
                     width: double.infinity,
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: _AddTaskButton(onPressed: _openAddTaskSheet),
+                      child: _AddTaskButton(onPressed: () => _openTaskSheet()),
                     ),
                   )
-                else
-                  _AddTaskButton(onPressed: _openAddTaskSheet),
+                else if (tasks.isEmpty && !farmState.isLoading)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 60),
+                    child: _AddTaskButton(onPressed: () => _openTaskSheet()),
+                  )
+                else if (tasks.isNotEmpty)
+                  _AddTaskButton(onPressed: () => _openTaskSheet()),
+                if (farmState.isLoading)
+                  const Center(child: CircularProgressIndicator()),
               ],
             );
           },
         ),
         const SizedBox(height: 16),
-        Expanded(
-          child: ListView.separated(
-            itemCount: tasks.length,
-            separatorBuilder: (_, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final task = tasks[index];
-              return _TaskCard(
-                task: task,
-                isChecked: task.status == _TaskStatus.done,
-                onToggle: () => _toggleTask(task),
-              );
-            },
-          ),
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: tasks.length,
+          separatorBuilder: (_, index) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            final task = tasks[index];
+            return _TaskCard(
+              task: task,
+              isChecked: task.status == 'DONE',
+              onToggle: () => _toggleTask(task),
+              onEdit: () => _openTaskSheet(existing: task),
+              onDelete: () {
+                context.read<FarmState>().deleteTask(task.id);
+                showAppToast(context, 'Task deleted.');
+              },
+            );
+          },
         ),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -431,9 +465,7 @@ class _AddTaskButton extends StatelessWidget {
         backgroundColor: AppColors.accentPrimary,
         foregroundColor: AppColors.bgDeep,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }
@@ -444,15 +476,25 @@ class _TaskCard extends StatelessWidget {
     required this.task,
     required this.isChecked,
     required this.onToggle,
+    required this.onEdit,
+    required this.onDelete,
   });
 
-  final _TaskItem task;
+  final FarmTaskItem task;
   final bool isChecked;
   final VoidCallback onToggle;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final badge = _statusBadge(task.status);
+    final badge = _statusBadge(task);
+
+    String dueText = 'No due date set';
+    if (task.dueAt != null) {
+      dueText =
+          '${_formatDate(task.dueAt!)} ${TimeOfDay.fromDateTime(task.dueAt!).format(context)}';
+    }
 
     return GlassCard(
       padding: EdgeInsets.zero,
@@ -461,13 +503,13 @@ class _TaskCard extends StatelessWidget {
         child: IntrinsicHeight(
           child: Row(
             children: [
-              Container(
-                width: 3,
-                color: task.priorityColor,
-              ),
+              Container(width: 3, color: _priorityColor(task.priority)),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
                   child: Row(
                     children: [
                       GestureDetector(
@@ -480,21 +522,23 @@ class _TaskCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              task.name,
+                              task.title,
                               style: GoogleFonts.outfit(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: task.status == _TaskStatus.done
+                                color: task.status == 'DONE'
                                     ? AppColors.textMuted
                                     : AppColors.textPrimary,
-                                decoration: task.status == _TaskStatus.done
+                                decoration: task.status == 'DONE'
                                     ? TextDecoration.lineThrough
                                     : TextDecoration.none,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              task.detail,
+                              task.description.isEmpty
+                                  ? 'Task details'
+                                  : task.description,
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textMuted,
@@ -510,7 +554,7 @@ class _TaskCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  task.dueText,
+                                  dueText,
                                   style: const TextStyle(
                                     fontSize: 11,
                                     color: AppColors.textMuted,
@@ -523,6 +567,61 @@ class _TaskCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       badge,
+                      PopupMenuButton<String>(
+                        icon: const Icon(
+                          Icons.more_vert_rounded,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        padding: EdgeInsets.zero,
+                        splashRadius: 20,
+                        color: AppColors.bgPanel,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        onSelected: (value) {
+                          if (value == 'edit') onEdit();
+                          if (value == 'delete') onDelete();
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.edit_rounded,
+                                  size: 18,
+                                  color: AppColors.textPrimary,
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Edit Task',
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 18,
+                                  color: Color(0xFFF6C078),
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Delete Task',
+                                  style: TextStyle(color: Color(0xFFF6C078)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -534,26 +633,25 @@ class _TaskCard extends StatelessWidget {
     );
   }
 
-  Widget _statusBadge(_TaskStatus status) {
-    switch (status) {
-      case _TaskStatus.done:
-        return _StatusBadge(
-          label: 'Done',
-          background: AppColors.accentPrimary.withValues(alpha: 0.18),
-          foreground: AppColors.accentPrimary,
-        );
-      case _TaskStatus.overdue:
-        return _StatusBadge(
-          label: 'Overdue !',
-          background: AppColors.accentStrong.withValues(alpha: 0.28),
-          foreground: const Color(0xFFF6C078),
-        );
-      case _TaskStatus.pending:
-        return _StatusBadge(
-          label: 'Pending',
-          background: Colors.white.withValues(alpha: 0.08),
-          foreground: AppColors.textSecondary,
-        );
+  Widget _statusBadge(FarmTaskItem task) {
+    if (task.status == 'DONE') {
+      return _StatusBadge(
+        label: 'Done',
+        background: AppColors.accentPrimary.withValues(alpha: 0.18),
+        foreground: AppColors.accentPrimary,
+      );
+    } else if (task.dueAt != null && task.dueAt!.isBefore(DateTime.now())) {
+      return _StatusBadge(
+        label: 'Overdue !',
+        background: AppColors.accentStrong.withValues(alpha: 0.28),
+        foreground: const Color(0xFFF6C078),
+      );
+    } else {
+      return _StatusBadge(
+        label: 'Pending',
+        background: Colors.white.withValues(alpha: 0.08),
+        foreground: AppColors.textSecondary,
+      );
     }
   }
 }
@@ -578,11 +676,7 @@ class _TaskCheckbox extends StatelessWidget {
         ),
       ),
       child: isChecked
-          ? const Icon(
-              Icons.check_rounded,
-              size: 14,
-              color: AppColors.bgDeep,
-            )
+          ? const Icon(Icons.check_rounded, size: 14, color: AppColors.bgDeep)
           : null,
     );
   }
@@ -685,41 +779,4 @@ String _formatDate(DateTime date) {
     'Dec',
   ];
   return '${monthNames[date.month - 1]} ${date.day}, ${date.year}';
-}
-
-enum _TaskStatus { pending, overdue, done }
-
-class _TaskItem {
-  const _TaskItem({
-    required this.name,
-    required this.detail,
-    required this.dueText,
-    required this.status,
-    required this.priorityColor,
-    String? originalDueText,
-  }) : originalDueText = originalDueText ?? dueText;
-
-  final String name;
-  final String detail;
-  final String dueText;
-  final String originalDueText;
-  final _TaskStatus status;
-  final Color priorityColor;
-
-  _TaskItem copyWith({
-    String? name,
-    String? detail,
-    String? dueText,
-    _TaskStatus? status,
-    Color? priorityColor,
-  }) {
-    return _TaskItem(
-      name: name ?? this.name,
-      detail: detail ?? this.detail,
-      dueText: dueText ?? this.dueText,
-      originalDueText: originalDueText,
-      status: status ?? this.status,
-      priorityColor: priorityColor ?? this.priorityColor,
-    );
-  }
 }
