@@ -1,0 +1,8 @@
+.git
+.gradle
+.jhipster
+.devcontainer
+build
+bin
+node_modules
+*.log
