@@ -43,3 +43,16 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Python / AI microservice
+Training_Data/.venv/
+Training_Data/__pycache__/
+Training_Data/.pytest_cache/
+*.pyc
+
+# Training datasets - distributed separately (see README "Getting the project"),
+# not committed: too large for a normal git push
+Training_Data/train/
+Training_Data/val/
+Training_Data/test/
+Training_Data/miniimagenet/
