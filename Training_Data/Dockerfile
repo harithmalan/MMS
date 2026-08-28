@@ -11,4 +11,4 @@ EXPOSE 5001
 # server with debug=True, which is a known remote-code-execution risk if it's
 # ever reachable from the public internet. gunicorn never imports the
 # `if __name__ == "__main__"` block, so this sidesteps that entirely.
-CMD ["sh", "-c", "gunicorn -w 2 -b 0.0.0.0:${PORT:-5001} --timeout 120 api_server:app"]
+CMD ["sh", "-c", "gunicorn -w 1 -b 0.0.0.0:${PORT:-5001} --timeout 120 api_server:app"]
